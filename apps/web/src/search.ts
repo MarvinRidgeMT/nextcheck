@@ -114,6 +114,12 @@ export function signsMeant(parts: EpisodeRecord[], reason: string, deviceId: str
   return (reason === 'mistake' && own.length > 0 ? own : open).map((sign) => sign.id)
 }
 
+/** Whether every sign that is left was picked on another phone. Get help says so, because taking it back is not "mine". */
+export function areSignsFromOthers(parts: EpisodeRecord[], deviceId: string): boolean {
+  const open = parts.flatMap(openSigns)
+  return open.length > 0 && open.every((sign) => sign.deviceId !== deviceId)
+}
+
 const isWaiting = (t: Tried): boolean => t.result === 'helped' && t.stillCalm === undefined
 /** Checks that helped, where nobody has said yet if they are still calm. */
 export const waitingCauses = (ep: Episode): CauseId[] => [...new Set(ep.tried.filter(isWaiting).map((t) => t.cause))]

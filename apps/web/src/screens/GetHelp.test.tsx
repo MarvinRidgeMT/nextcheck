@@ -38,3 +38,13 @@ it('gives no way back to the checks once there is an emergency sign', () => {
   expect(render({ flags: ['choking'] })).not.toContain('Back to the checks')
   expect(render({})).toContain('Back to the checks')
 })
+
+it('says when the sign was picked on another phone', () => {
+  const html = render({ flags: ['choking'], fromOthers: true, hasTried: true })
+  expect(html).toContain('This was picked on another phone.')
+  expect(html).toContain('If it was picked by mistake, going back')
+  expect(html).not.toContain('I picked that by mistake')
+  const mine = render({ flags: ['choking'], hasTried: true })
+  expect(mine).not.toContain('another phone')
+  expect(mine).toContain('If you picked that by mistake, going back')
+})

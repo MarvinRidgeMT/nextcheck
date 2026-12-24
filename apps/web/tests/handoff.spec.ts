@@ -230,20 +230,30 @@ test('two searches started offline become one, and an emergency sign shows on bo
   await expect(button(a, 'Something’s wrong')).toBeVisible()
   await expect(button(b, 'Something’s wrong')).toBeVisible()
 
-  // Both signs are on both screens before phone A takes its own one back.
-  await goOffline(true)
-  for (const [i, phone] of phones.entries()) {
-    await button(phone, 'Something’s wrong').click()
-    await phone.locator('.signs button').nth(i).click()
-    await expect(button(phone, 'They have help now')).toBeVisible()
+  // Both signs are on both screens before phone A takes its own one back. The second time, it is the same sign.
+  for (const signOnB of [1, 0]) {
+    await goOffline(true)
+    for (const [phone, sign] of [[a, 0], [b, signOnB]] as const) {
+      await button(phone, 'Something’s wrong').click()
+      await phone.locator('.signs button').nth(sign).click()
+      await expect(button(phone, 'They have help now')).toBeVisible()
+    }
+    await goOffline(false)
+    await same()
+    await expect(a.getByText('picked on another phone')).toHaveCount(0)
+    await button(a, 'I picked that by mistake').click()
+    // Phone A has to say whose sign is left, or a second tap would cancel phone B's emergency.
+    await expect(a.getByText('picked on another phone')).toBeVisible()
+    await expect(button(a, 'I picked that by mistake')).toHaveCount(0)
+    await expect.poll(async () => (await savedEvents(b)).at(-1)?.data.reason, { timeout: 10_000 }).toBe('mistake')
+    await expect(b.getByText('picked on another phone')).toHaveCount(0)
+    await button(b, 'They have help now').click()
+    await expect(button(b, 'Something’s wrong')).toBeVisible()
+    // After "by mistake", phone A is asked the signs again.
+    await expect(title(a)).toHaveText('Is any of this happening now?', { timeout: 10_000 })
+    await a.reload()
+    await expect(button(a, 'Something’s wrong')).toBeVisible()
   }
-  await goOffline(false)
-  await same()
-  await button(a, 'I picked that by mistake').click()
-  await expect.poll(async () => (await savedEvents(b)).at(-1)?.data.reason, { timeout: 10_000 }).toBe('mistake')
-  for (const phone of phones) await expect(button(phone, 'They have help now')).toBeVisible()
-  await button(b, 'They have help now').click()
-  for (const phone of phones) await expect(button(phone, 'They have help now')).toHaveCount(0, { timeout: 10_000 })
 })
 
 test('joining keeps Get help open, loses nothing unsent, and keeps facts typed in meanwhile', async ({ a, b }) => {

@@ -19,7 +19,7 @@ import { Normal } from './screens/Normal'
 import { RedFlags } from './screens/RedFlags'
 import { StillCalm } from './screens/StillCalm'
 import { StillSame } from './screens/StillSame'
-import { CLAIM_LASTS, openSearch, signsMeant, viewOf, waitingCauses } from './search'
+import { CLAIM_LASTS, areSignsFromOthers, openSearch, signsMeant, viewOf, waitingCauses } from './search'
 
 /** A screen opened by a tap. Everything else comes from the saved events. */
 type Detour = null | 'redFlags' | 'facts' | 'getHelp' | 'invite' | 'normal' | 'editNormal' | 'doctor'
@@ -124,6 +124,7 @@ function CurrentScreen({ busy, save, queue }: Omit<ReturnType<typeof useSave>, '
     return (
       <GetHelp
         profile={profile} flags={[...new Set([...saved, ...(pickedFlag ? [pickedFlag] : [])])]}
+        fromOthers={!pickedFlag && areSignsFromOthers(parts, thisDevice())}
         hasTried={(openEpisode?.tried.length ?? 0) > 0} busy={busy}
         back={openEpisode ? 'Back to the checks' : 'Back'}
         // During a search, back to the check. Otherwise to the screen it was opened from.

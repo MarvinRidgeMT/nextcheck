@@ -10,6 +10,8 @@ interface Props {
   profile: State['profile']
   /** Emergency signs that were picked. Empty when Get help was opened from a check. */
   flags: string[]
+  /** None of them were picked on this phone. */
+  fromOthers?: boolean
   /** Checks have been tried, so starting over loses something. */
   hasTried?: boolean
   busy: boolean
@@ -20,7 +22,7 @@ interface Props {
   onEnd: (outcome: 'gotHelp' | 'mistake') => void
 }
 
-export function GetHelp({ profile: { plan, phones = [] }, flags, hasTried, busy, back = 'Back to the checks', onBack, onSigns, onEnd }: Props) {
+export function GetHelp({ profile: { plan, phones = [] }, flags, fromOthers, hasTried, busy, back = 'Back to the checks', onBack, onSigns, onEnd }: Props) {
   const signs = SIGNS.filter((sign) => flags.includes(sign.id))
   const isEmergency = flags.length > 0
   // A sign added in a newer version isn't in our list, so treat it as the most urgent kind.
@@ -32,6 +34,7 @@ export function GetHelp({ profile: { plan, phones = [] }, flags, hasTried, busy,
         <section className="banner">
           <p className="lead"><strong>{canGo ? 'Go to the emergency room, or call 911.' : 'Call 911 now.'}</strong></p>
           {signs.length > 0 && <ul>{signs.map(({ id, text }) => <li key={id}>{text}</li>)}</ul>}
+          {fromOthers && <p role="status">This was picked on another phone. Go and check on them, or call the person there.</p>}
         </section>
       ) : (
         <p className="lead">If you are worried, don’t wait.</p>
@@ -53,8 +56,10 @@ export function GetHelp({ profile: { plan, phones = [] }, flags, hasTried, busy,
       {isEmergency ? (
         <>
           <button type="button" disabled={busy} onClick={() => onEnd('gotHelp')}>They have help now</button>
-          {hasTried && <p className="quiet">If you picked that by mistake, going back starts the search over.</p>}
-          <button type="button" className="plain" disabled={busy} onClick={() => onEnd('mistake')}>I picked that by mistake</button>
+          {hasTried && <p className="quiet">If {fromOthers ? 'it was' : 'you'} picked{fromOthers ? '' : ' that'} by mistake, going back starts the search over.</p>}
+          <button type="button" className="plain" disabled={busy} onClick={() => onEnd('mistake')}>
+            {fromOthers ? 'It was picked by mistake' : 'I picked that by mistake'}
+          </button>
         </>
       ) : (
         <>
