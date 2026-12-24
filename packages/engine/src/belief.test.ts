@@ -2,7 +2,7 @@ import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { applyTried, soften, startOdds } from './belief'
 import { DEFAULT_PRIOR } from './catalog'
-import { ALL, anyFacts, anyPrior, anyTried, catalogOf, oddsOf, T0, total } from './testing'
+import { ALL, anyFacts, anyPrior, anyTried, catalogOf, NOT_PAIN, oddsOf, PAIN, T0, total } from './testing'
 import type { CauseId, Facts, Odds, Tried } from './types'
 
 const tried = (cause: CauseId, rest: Partial<Tried> = {}): Tried => ({ cause, result: 'didntHelp', at: T0, ...rest })
@@ -101,5 +101,20 @@ describe('applyTried', () => {
   it('changes nothing while "helped" is waiting for "Still calm?", or once it is confirmed', () => {
     expectSameOdds(applyTried(prior, [tried('ear', { result: 'helped' })], catalog), prior)
     expectSameOdds(applyTried(prior, [tried('ear', { result: 'helped', stillCalm: true })], catalog), prior)
+  })
+})
+
+describe('pain signs', () => {
+  const plain = startOdds(DEFAULT_PRIOR, {})
+  const showing = startOdds(DEFAULT_PRIOR, {}, true)
+
+  it('make every pain cause 3 times as likely against everything else', () => {
+    for (const cause of PAIN) expect(showing[cause] / showing.other, cause).toBeCloseTo((3 * plain[cause]) / plain.other, 2)
+    for (const cause of NOT_PAIN) expect(showing[cause] / showing.other, cause).toBeCloseTo(plain[cause] / plain.other, 9)
+    expect(total(showing)).toBeCloseTo(1, 9)
+  })
+
+  it('change nothing when nobody has seen any, because that is not proof of no pain', () => {
+    expectSameOdds(startOdds(DEFAULT_PRIOR, {}, false), DEFAULT_PRIOR)
   })
 })

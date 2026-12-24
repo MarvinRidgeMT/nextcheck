@@ -4,7 +4,7 @@ import { explain } from './explain'
 import { anyCause, anyFacts } from './testing'
 import type { CauseId, Facts } from './types'
 
-const plain = { painGuard: false, secondLook: false }
+const plain = { painGuard: false, secondLook: false, painSigns: false }
 
 describe('reasons', () => {
   it.each<[CauseId, Facts, string]>([
@@ -33,14 +33,23 @@ describe('reasons', () => {
     ])
   })
 
+  it('mentions pain signs for a pain check only, in order of how much they raised it', () => {
+    const signs = { ...plain, painSigns: true }
+    expect(explain('teeth', {}, signs)).toEqual(['Their signs of pain are showing.'])
+    expect(explain('hunger', {}, signs)).toEqual(['Of the checks open now, it looks like the best use of time.'])
+    expect(explain('constipation', { daysSinceStool: 3 }, signs))
+      .toEqual(['No stool logged for 3 days.', 'Their signs of pain are showing.'])
+    expect(explain('ear', { feverC: 38.5 }, signs)[0]).toBe('Their signs of pain are showing.')
+  })
+
   it('keeps both facts when there is also a note', () => {
-    const reasons = explain('urinary', { hoursSinceToilet: 9, feverC: 38.5 }, { painGuard: false, secondLook: true })
+    const reasons = explain('urinary', { hoursSinceToilet: 9, feverC: 38.5 }, { ...plain, secondLook: true })
     expect(reasons).toHaveLength(3)
   })
 
   it('always gives a reason, and never more than two facts plus one note', async () => {
-    await fc.assert(fc.property(anyCause, anyFacts, fc.constantFrom('painGuard', 'secondLook', 'none'), (cause, facts, note) => {
-      const reasons = explain(cause, facts, { painGuard: note === 'painGuard', secondLook: note === 'secondLook' })
+    await fc.assert(fc.property(anyCause, anyFacts, fc.boolean(), fc.constantFrom('painGuard', 'secondLook', 'none'), (cause, facts, painSigns, note) => {
+      const reasons = explain(cause, facts, { painSigns, painGuard: note === 'painGuard', secondLook: note === 'secondLook' })
       expect(reasons.length).toBeGreaterThanOrEqual(1)
       expect(reasons.length).toBeLessThanOrEqual(note === 'none' ? 2 : 3)
       expect(new Set(reasons).size).toBe(reasons.length)

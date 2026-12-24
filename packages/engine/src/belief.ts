@@ -1,4 +1,4 @@
-import { CATALOG, CAUSES, strengthsOf, type Catalog } from './catalog'
+import { CATALOG, CAUSES, PAIN_SIGNS_STRENGTH, strengthsOf, type Catalog } from './catalog'
 import type { CauseId, Facts, Odds, Tried } from './types'
 
 const MAX_STRENGTH = 6
@@ -9,10 +9,12 @@ export function soften(strength: number): number {
   return Math.min(MAX_STRENGTH, Math.max(1 / MAX_STRENGTH, strength)) ** SOFTENING
 }
 
-/** The person's odds once the known facts are added. Unknown facts change nothing. */
-export function startOdds(prior: Odds, facts: Facts): Odds {
+/** The person's odds once the known facts and any pain signs are added. Unknown facts, and no pain signs, change nothing. */
+export function startOdds(prior: Odds, facts: Facts, painSigns = false): Odds {
   const known = Object.values(strengthsOf(facts))
-  return rescale(prior, cause => known.reduce((product, strengths) => product * soften(strengths[cause] ?? 1), 1))
+  const fromSigns = (cause: CauseId) => (painSigns && CATALOG[cause].group === 'pain' ? soften(PAIN_SIGNS_STRENGTH) : 1)
+  return rescale(prior, cause =>
+    known.reduce((product, strengths) => product * soften(strengths[cause] ?? 1), fromSigns(cause)))
 }
 
 /** The odds after what has been tried. A check that didn't help lowers its cause and raises everything else. */

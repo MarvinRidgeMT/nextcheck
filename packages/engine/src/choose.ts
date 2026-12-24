@@ -18,7 +18,7 @@ const ROUNDING = 1e-9
 export function nextCheck(
   prior: Odds, ep: Episode, now: number, seed: number, catalog: Catalog = CATALOG,
 ): Decision {
-  const odds = applyTried(startOdds(prior, ep.facts), ep.tried, catalog)
+  const odds = applyTried(startOdds(prior, ep.facts, ep.painSigns), ep.tried, catalog)
   const open = CAUSES.filter(cause => isOpen(cause, ep, now))
   // The runner-up comes from the same list, because on a close call the caregiver may pick it.
   const allowed = isPainDue(ep, catalog) ? open.filter(cause => isPain(cause, catalog)) : open
@@ -29,6 +29,7 @@ export function nextCheck(
     reasons: check === null ? [] : explain(check, currentFacts(ep), {
       painGuard: check !== rankChecks(odds, open, catalog)[0],
       secondLook: ep.tried.some(t => t.cause === check && isCompleted(t)),
+      painSigns: ep.painSigns,
     }),
     sureness: check === null ? 'close' : howSure(check, allowed, prior, ep, seed, catalog),
     getHelp: whenToGetHelp(odds, ep, now, check),
@@ -111,7 +112,7 @@ function howSure(
       const found = finds * shake() // shaken against the chance of missing, so it stays between 0 and 1
       return { group, minutes: minutes * shake(), finds: found / (found + 1 - finds) }
     })
-    const odds = applyTried(startOdds(shakenPrior, ep.facts), ep.tried, shakenCatalog)
+    const odds = applyTried(startOdds(shakenPrior, ep.facts, ep.painSigns), ep.tried, shakenCatalog)
     return rankChecks(odds, allowed, shakenCatalog)[0] === check
   }).filter(Boolean).length
   return surenessFor(wins, SHAKES)

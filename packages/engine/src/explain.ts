@@ -1,4 +1,4 @@
-import { strengthsOf } from './catalog'
+import { CATALOG, PAIN_SIGNS_STRENGTH, strengthsOf } from './catalog'
 import type { CauseId, Facts } from './types'
 
 export interface Context {
@@ -6,18 +6,24 @@ export interface Context {
   painGuard: boolean
   /** This check was already completed in this episode. */
   secondLook: boolean
+  /** This person's own signs of pain are showing. */
+  painSigns: boolean
 }
 
 const MAX_FACTS = 2
 
 /** Why this check: a note if a rule or an earlier look matters, then the facts that raised the cause most. */
-export function explain(cause: CauseId, facts: Facts, { painGuard, secondLook }: Context): string[] {
-  const supporting = Object.entries(strengthsOf(facts))
-    .map(([fact, strengths]) => ({ fact: fact as keyof Facts, strength: strengths[cause] ?? 1 }))
+export function explain(cause: CauseId, facts: Facts, { painGuard, secondLook, painSigns }: Context): string[] {
+  const signsCount = painSigns && CATALOG[cause].group === 'pain'
+  const supporting = [
+    ...Object.entries(strengthsOf(facts))
+      .map(([fact, strengths]) => ({ text: () => sentence(fact as keyof Facts, facts), strength: strengths[cause] ?? 1 })),
+    ...(signsCount ? [{ text: () => 'Their signs of pain are showing.', strength: PAIN_SIGNS_STRENGTH }] : []),
+  ]
     .filter(({ strength }) => strength > 1)
     .sort((a, b) => b.strength - a.strength)
     .slice(0, MAX_FACTS)
-    .map(({ fact }) => sentence(fact, facts))
+    .map(({ text }) => text())
   const reasons = [
     ...(painGuard ? ['A pain check always comes early.'] : []),
     ...(secondLook ? ['It was tried before. It can take more than one try.'] : []),

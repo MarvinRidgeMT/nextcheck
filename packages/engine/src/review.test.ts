@@ -87,7 +87,7 @@ describe('reasons are true', () => {
   it('does not blame the pain guard when the better check was only claimed', () => {
     const ep = { painSigns: true, claims: [{ cause: 'ear' as const, until: later(5) }] }
     expect(pick(ep, 1, oddsOf({ ear: 0.6, teeth: 0.4 })).reasons)
-      .toEqual(['Of the checks open now, it looks like the best use of time.'])
+      .toEqual(['Their signs of pain are showing.'])
   })
 
   it('drops a fact once the check that changes it has been done', () => {
@@ -97,7 +97,7 @@ describe('reasons are true', () => {
   })
 
   it('never overstates days without stool, or says "0 hours" of sleep', () => {
-    const plain = { painGuard: false, secondLook: false }
+    const plain = { painGuard: false, secondLook: false, painSigns: false }
     expect(explain('constipation', { daysSinceStool: 2.9 }, plain)).toEqual(['No stool logged for 2 days.'])
     expect(explain('tired', { sleepHours: 0.4 }, plain)).toEqual(['They slept less than an hour.'])
   })

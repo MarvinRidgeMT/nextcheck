@@ -72,6 +72,9 @@ export function strengthsOf(facts: Facts): Partial<Record<keyof Facts, Strengths
   }
 }
 
+/** How strongly this person's own pain signs support every pain cause. Softened like the facts, it makes them 3 times as likely. */
+export const PAIN_SIGNS_STRENGTH = 4.8
+
 /** A reading that can't be real (a typo, or Fahrenheit in a Celsius box) counts as unknown. */
 function reading(value: number | undefined, min: number, max: number): number | undefined {
   return value !== undefined && Number.isFinite(value) && value >= min && value <= max ? value : undefined

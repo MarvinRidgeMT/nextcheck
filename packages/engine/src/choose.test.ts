@@ -171,6 +171,24 @@ describe('pain guard', () => {
   }, 30_000) // about 3 seconds alone, longer when every package tests at once
 })
 
+describe('pain signs', () => {
+  it('keep pain checks ahead after the first one, not only first', () => {
+    const odds = oddsOf({ ear: 0.3, teeth: 0.3, hunger: 0.4 })
+    const next = (painSigns: boolean) => nextCheck(odds, episode({ painSigns, tried: [tried('ear')] }), T0, SEED, catalogOf()).check
+    expect(next(false)).toBe('hunger')
+    expect(next(true)).toBe('teeth')
+  })
+
+  it('also count when it works out how sure to sound', () => {
+    // Without the signs in the shaken runs, hunger would win most of them, and this would sound like a close call.
+    const odds = oddsOf({ teeth: 0.4, hunger: 0.6 })
+    const ep = episode({ painSigns: true, tried: [tried('ear')] })
+    const { check, sureness } = nextCheck(odds, ep, T0, SEED, catalogOf())
+    expect(check).toBe('teeth')
+    expect(sureness).not.toBe('close')
+  })
+})
+
 describe('checks that are not offered', () => {
   const prior = oddsOf({ ear: 0.8, teeth: 0.2 })
 

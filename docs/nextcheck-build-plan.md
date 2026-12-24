@@ -99,6 +99,7 @@ Starting numbers come from the test simulation. They are **our assumptions** and
    `p(cause) ∝ prior × product of (strength ^ 0.7)`
    Each strength is limited to between 1/6 and 6. The 0.7 softens related facts so they don't fully count twice. **Unknown facts change nothing.** "Nobody logged a stool" is not "no stool".
    Use facts (last stool, meal, sleep, fever, noise), not behaviour. Research found behaviour doesn't reveal the cause.
+   The one exception is this person's own pain signs: when they show, every pain cause becomes 3 times as likely (our guess). None showing changes nothing.
 3. **Pick** the check with the highest `p × q / t`: the best chance of solving it per minute.
 4. **Update** from the answer:
    - *Didn't help:* `p(cause) ×= (1 − q)`, then rescale all, including "something else". A check that often misses only drops a little, so **second looks happen naturally**.
