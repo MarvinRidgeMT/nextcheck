@@ -270,12 +270,12 @@ interface Tried { cause: CauseId; result: Result; at: number; stillCalm?: boolea
 interface Episode { startedAt: number; facts: Facts; painSigns: boolean; tried: Tried[];
                     claims: { cause: CauseId; until: number }[] }
 startOdds(prior: Odds, facts: Facts): Odds
-applyTried(odds: Odds, tried: Tried[]): Odds
-nextCheck(prior: Odds, ep: Episode, now: number, seed: number): Decision
+applyTried(odds: Odds, tried: Tried[], catalog?: Catalog): Odds
+nextCheck(prior: Odds, ep: Episode, now: number, seed: number, catalog?: Catalog): Decision
 interface Decision { check: CauseId | null; runnerUp: CauseId | null; reasons: string[];
                      sureness: 'best' | 'good' | 'close'; getHelp: null | 'other' | 'time' | 'empty' }
 ```
-- [ ] Write failing tests:
+- [x] Write failing tests:
   - odds always add to 1 (within 1e-9) and are never negative (fast-check, any facts and results)
   - `facts = {}` leaves the prior unchanged
   - picks the same check as brute force on 3 causes with equal minutes
@@ -286,8 +286,8 @@ interface Decision { check: CauseId | null; runnerUp: CauseId | null; reasons: s
   - a claimed cause isn't offered until `until` passes
   - `getHelp` is `'time'` at 30 minutes and `'other'` when `other >= 0.30`
   - same seed gives the same sureness
-- [ ] Run `pnpm --filter engine test`: fails. Implement. Run again: passes.
-- [ ] Commit `feat(engine): sequential search with pain guard`
+- [x] Run `pnpm --filter engine test`: fails. Implement. Run again: passes.
+- [x] Commit `feat(engine): sequential search with pain guard`
 
 ### Task 2: Simulator and honest results
 **Files:** `packages/sim/src/{world,caregivers,run}.ts`, output `apps/web/public/sim.json`
