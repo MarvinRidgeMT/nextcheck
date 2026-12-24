@@ -1,4 +1,4 @@
-import { DEFAULT_PRIOR, nextCheck, type CauseId, type Decision, type Episode, type GetHelp, type Sureness, type Tried } from 'engine'
+import { DEFAULT_PRIOR, nextCheck, type CauseId, type Decision, type Episode, type GetHelp, type Odds, type Sureness, type Tried } from 'engine'
 import { openSigns, type EpisodeRecord } from 'log'
 
 /** The same on every phone, so they all make the same choice. */
@@ -7,7 +7,11 @@ const SEED = 1
 export const CLAIM_LASTS = 5 * 60_000
 const ASK_STILL_CALM_AFTER = 10 * 60_000
 /** Our guess. After this long with nothing done, being upset again is probably something new. */
-const STALE_AFTER = 2 * 60 * 60_000
+export const STALE_AFTER = 2 * 60 * 60_000
+
+/** What this person's history adds: their own starting odds, and why a cause got more likely. See `knownBefore`. */
+export interface Known { prior: Readonly<Odds>; reasons: Partial<Record<CauseId, string>> }
+const NOTHING_KNOWN: Known = { prior: DEFAULT_PRIOR, reasons: {} }
 
 export interface Option { cause: CauseId; reasons: string[] }
 /** Two options on a close call, otherwise one. */
@@ -27,7 +31,9 @@ export type View =
  * What this phone should show. Worked out from the saved episode, so reopening the app changes nothing.
  * `carriedOn` is the id of an old episode the caregiver has said is still going.
  */
-export function viewOf(ep: EpisodeRecord | null, deviceId: string, now: number, carriedOn?: string): View {
+export function viewOf(
+  ep: EpisodeRecord | null, deviceId: string, now: number, carriedOn?: string, known: Known = NOTHING_KNOWN,
+): View {
   if (!ep) return { name: 'home' }
   if (ep.redFlags === null) return { name: 'redFlags' }
   if (ep.redFlags.length > 0) return { name: 'emergency', flags: ep.redFlags }
@@ -40,18 +46,18 @@ export function viewOf(ep: EpisodeRecord | null, deviceId: string, now: number, 
 
   // The engine never offers a claimed check, so ask it as if this phone had not claimed anything.
   const others = { ...ep, claims: ep.claims.filter((claim) => claim.deviceId !== deviceId) }
-  const decision = decide(others, now)
+  const decision = decide(others, now, known)
   const { getHelp } = decision
 
   // A claim is removed once it is answered. So one that is still here is unfinished, even after its 5 minutes.
-  if (mine) return { name: 'check', ...asOffered(others, mine.cause, mine.until - CLAIM_LASTS), getHelp }
+  if (mine) return { name: 'check', ...asOffered(others, mine.cause, mine.until - CLAIM_LASTS, known), getHelp }
 
   if (askCalm) {
     const askAt = Math.max(...waiting.map((t) => t.at)) + ASK_STILL_CALM_AFTER
     return { name: 'calm', causes: waitingCauses(ep), askAt, due: now >= askAt, getHelp }
   }
 
-  const options = optionsFrom(decision, others, now)
+  const options = optionsFrom(decision, others, now, known)
   return options.length > 0
     ? { name: 'offer', options, sureness: decision.sureness, getHelp }
     : { name: 'nothingLeft', getHelp }
@@ -102,24 +108,28 @@ const isWaiting = (t: Tried): boolean => t.result === 'helped' && t.stillCalm ==
 /** Checks that helped, where nobody has said yet if they are still calm. */
 export const waitingCauses = (ep: Episode): CauseId[] => [...new Set(ep.tried.filter(isWaiting).map((t) => t.cause))]
 
-const lastActivity = ({ startedAt, tried, claims }: Episode): number =>
+export const lastActivity = ({ startedAt, tried, claims }: Episode): number =>
   Math.max(startedAt, ...tried.map((t) => t.at), ...claims.map((claim) => claim.until - CLAIM_LASTS))
 
-const decide = (ep: Episode, now: number): Decision => nextCheck(DEFAULT_PRIOR, ep, now, SEED)
+const decide = (ep: Episode, now: number, { prior }: Known): Decision => nextCheck(prior, ep, now, SEED)
 
-function optionsFrom({ check, runnerUp, reasons, sureness }: Decision, ep: Episode, now: number): Option[] {
+function optionsFrom({ check, runnerUp, reasons, sureness }: Decision, ep: Episode, now: number, known: Known): Option[] {
   if (check === null) return []
-  if (sureness !== 'close' || runnerUp === null) return [{ cause: check, reasons }]
+  const option = (cause: CauseId, why: string[]): Option => {
+    const before = known.reasons[cause]
+    return { cause, reasons: before ? [...why, before] : why }
+  }
+  if (sureness !== 'close' || runnerUp === null) return [option(check, reasons)]
   // The engine explains only its first choice. "Couldn't try" hides that one without changing the odds.
   const withoutFirst: Episode = { ...ep, tried: [...ep.tried, { cause: check, result: 'couldntTry', at: now }] }
-  return [{ cause: check, reasons }, { cause: runnerUp, reasons: decide(withoutFirst, now).reasons }]
+  return [option(check, reasons), option(runnerUp, decide(withoutFirst, now, known).reasons)]
 }
 
 /** The check as it looked when it was started: the same reasons and sureness, from what was known then. */
-function asOffered(ep: Episode, cause: CauseId, startedAt: number): Option & { sureness: Sureness } {
+function asOffered(ep: Episode, cause: CauseId, startedAt: number, known: Known): Option & { sureness: Sureness } {
   const then: Episode = { ...ep, tried: ep.tried.filter((t) => t.at <= startedAt) }
-  const decision = decide(then, startedAt)
-  const option = optionsFrom(decision, then, startedAt).find((o) => o.cause === cause)
+  const decision = decide(then, startedAt, known)
+  const option = optionsFrom(decision, then, startedAt, known).find((o) => o.cause === cause)
   // Another phone's events can arrive late and change what would have been offered.
   return { ...(option ?? { cause, reasons: ['You started this check.'] }), sureness: decision.sureness }
 }

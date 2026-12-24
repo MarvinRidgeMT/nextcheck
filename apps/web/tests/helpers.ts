@@ -57,3 +57,24 @@ export function savedEvents(page: Page): Promise<SavedEvent[]> {
 }
 
 export const typesOf = (events: SavedEvent[]) => events.map((event) => event.type)
+
+/** Puts made-up events straight into this phone's record. Reload to see them. */
+export function seed(page: Page, events: { type: string; data: object; at: number }[]): Promise<void> {
+  return page.evaluate((all) => new Promise<void>((resolve, reject) => {
+    const opening = indexedDB.open('nextcheck')
+    opening.onerror = () => reject(opening.error)
+    opening.onsuccess = () => {
+      const writing = opening.result.transaction(['phone', 'log'], 'readwrite')
+      writing.onerror = () => reject(writing.error)
+      writing.oncomplete = () => { opening.result.close(); resolve() }
+      const reading = writing.objectStore('phone').get('me')
+      reading.onsuccess = () => {
+        const { circleId, deviceId } = reading.result
+        all.forEach(({ type, data, at }, i) => {
+          const clock = `${String(at).padStart(15, '0')}:${String(i).padStart(5, '0')}:${deviceId}`
+          writing.objectStore('log').add({ id: crypto.randomUUID(), circleId, deviceId, clock, type, data })
+        })
+      }
+    }
+  }), events)
+}

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { keepClockUp, now, thisCircle } from './db'
 import { readLink, type Invitation } from './link'
 
@@ -22,9 +22,13 @@ export function useNow(): number {
   return now()
 }
 
-/** Runs one save at a time, so a double tap can't answer twice. */
+/**
+ * `save` runs one at a time and drops the rest, so a double tap can't answer twice.
+ * `queue` is for answers that are all wanted, such as quick taps on different questions: each waits for the one before.
+ */
 export function useSave() {
   const running = useRef(false)
+  const line = useRef<Promise<unknown>>(Promise.resolve())
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -43,7 +47,24 @@ export function useSave() {
       setBusy(false)
     }
   }
-  return { busy, failed, save }
+
+  /** Resolves to false if it couldn't be saved. */
+  const queue = useCallback((write: () => Promise<void>): Promise<boolean> => {
+    const turn = line.current.then(async () => {
+      try {
+        await write()
+        setFailed(false)
+        return true
+      } catch (error) {
+        console.error(error)
+        setFailed(true)
+        return false
+      }
+    })
+    line.current = turn
+    return turn
+  }, [])
+  return { busy, failed, save, queue }
 }
 
 /** The invite link this phone was opened with, if any, and a way to put it away. */

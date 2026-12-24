@@ -64,7 +64,8 @@ export function GetHelp({ profile: { plan, phones = [] }, flags, hasTried, busy,
   )
 }
 
-function PhoneEntry({ entry }: { entry: string }) {
+/** A call button if there is a number in it. */
+export function PhoneEntry({ entry }: { entry: string }) {
   const number = PHONE.exec(entry)?.[0].replace(/[^\d+]/g, '')
   return number ? <a className="call" href={`tel:${number}`}>Call {entry}</a> : <p>{entry}</p>
 }

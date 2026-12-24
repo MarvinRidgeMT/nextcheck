@@ -349,9 +349,9 @@ personalPrior(interview: Interview, confirmed: { cause: CauseId; at: number }[],
 changes(history: Daily[], today: Daily, interview: Interview): Change[]
 pickQuestion(s: State, patterns: Pattern[], now: number): Question | null
 ```
-- [ ] Tests: one confirmed cause moves its odds by less than 10 points; a confirmation 180 days old counts half; missing days aren't treated as "no"; under 7 days uses the interview; question rules 1 to 4 each fire on their own example, in order, and rule 5 returns null; no output contains words from a banned list (medicine names, "diagnosis", "nothing is wrong")
-- [ ] The doctor page fits one Letter page in Playwright's PDF output.
-- [ ] Commit `feat: normal, change and doctor page`
+- [x] Tests: one confirmed cause moves its odds by less than 10 points; a confirmation 180 days old counts half; missing days aren't treated as "no"; under 7 days uses the interview; question rules 1 to 4 each fire on their own example, in order, and rule 5 returns null; no output contains words from a banned list (medicine names, "diagnosis", "nothing is wrong")
+- [x] The doctor page fits one Letter page in Playwright's PDF output.
+- [x] Commit `feat: normal, change and doctor page`
 
 ### Task 7: Two phones
 **Files:** `apps/web/src/sync.ts`, `screens/Invite.tsx`

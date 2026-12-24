@@ -17,10 +17,11 @@ interface Props {
   onResult: (cause: CauseId, result: Result) => void
   onStop: () => void
   onGetHelp: () => void
+  onNormal: () => void
   onInvite: () => void
 }
 
-export function NextCheck({ view, tried, now, busy, onStart, onResult, onStop, onGetHelp, onInvite }: Props) {
+export function NextCheck({ view, tried, now, busy, onStart, onResult, onStop, onGetHelp, onNormal, onInvite }: Props) {
   const banner = <HelpBanner reason={view.getHelp} onOpen={onGetHelp} />
   const rest = (
     <>
@@ -28,6 +29,7 @@ export function NextCheck({ view, tried, now, busy, onStart, onResult, onStop, o
       {view.name !== 'nothingLeft' && (
         <p className="quiet">The app starts from our own guesses, not patient data. You know more than it does.</p>
       )}
+      <button type="button" onClick={onNormal}>Their normal</button>
       <Sharing onInvite={onInvite} />
       <Stop busy={busy} onStop={onStop} />
     </>

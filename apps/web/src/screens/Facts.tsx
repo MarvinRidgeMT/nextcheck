@@ -1,13 +1,8 @@
 import type { Facts as KnownFacts } from 'engine'
 import { useState, type FormEvent } from 'react'
 import { factsFrom, UNKNOWN_ANSWERS, type Answers } from '../facts'
+import { HOURS_SLEPT, Pick, upTo, YES_NO, hours, type Choice } from './Pick'
 import { Screen } from './Screen'
-
-type Choice = [value: string, label: string]
-
-const upTo = (from: number, to: number, label: (n: number) => string): Choice[] =>
-  Array.from({ length: to - from + 1 }, (_, i) => [String(from + i), label(from + i)])
-const hours = (n: number) => `${n} hour${n === 1 ? '' : 's'}`
 
 const HOURS_AGO: Choice[] = [
   ['0.5', 'Less than an hour ago'], ...upTo(1, 23, (n) => `${hours(n)} ago`), ['24', '24 hours ago or more'],
@@ -15,8 +10,6 @@ const HOURS_AGO: Choice[] = [
 const DAYS_AGO: Choice[] = [
   ['0', 'Today'], ['1', 'Yesterday'], ...upTo(2, 13, (n) => `${n} days ago`), ['14', '14 days ago or more'],
 ]
-const HOURS_SLEPT: Choice[] = [['0.5', 'Less than an hour'], ...upTo(1, 14, hours)]
-const YES_NO: Choice[] = [['yes', 'Yes'], ['no', 'No']]
 
 interface Props {
   /** This person's own pain signs, once someone has filled them in. */
@@ -68,19 +61,5 @@ export function Facts({ painSigns, busy, onDone }: Props) {
         </div>
       </form>
     </Screen>
-  )
-}
-
-interface PickProps { label: string; choices: Choice[]; value: string; onPick: (value: string) => void }
-
-function Pick({ label, choices, value, onPick }: PickProps) {
-  return (
-    <label className="field">
-      {label}
-      <select value={value} onChange={(event) => onPick(event.target.value)}>
-        <option value="">Don’t know</option>
-        {choices.map(([choice, text]) => <option key={choice} value={choice}>{text}</option>)}
-      </select>
-    </label>
   )
 }
