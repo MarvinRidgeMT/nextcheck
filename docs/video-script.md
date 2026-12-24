@@ -45,7 +45,9 @@ Keep this on screen in every app shot: **"Maya is a made-up person."**
 ## 2:07 to 2:32: Results
 **Show:** both tables, app and comparison side by side. **Labels: "Simulated. The rates are our guesses, not patient data." and "Role-play with friends. Too small to prove anything."**
 
-> In simulation, the app solved ____ percent within 30 minutes. A sensible caregiver solved ____. For pain, it was ____ against ____.
+> In simulation, the app lost. It solved 42 percent within 30 minutes. A sensible caregiver solved 48. For pain, it was 41 against 45. Given an hour, the app passed one caregiver, but not two.
+
+*Numbers: seed 2, app beliefs wrong by 0.4, from `apps/web/public/sim.json`. By an hour it was 58 against 53, and two caregivers solved 64. Show the two-caregiver row on screen. If the engine changes, rerun and update this line.*
 
 > With friends acting out cases, the app solved ____ of ____, and paper solved ____ of ____. The app did worse at ____.
 
@@ -67,14 +69,14 @@ Keep this on screen in every app shot: **"Maya is a made-up person."**
 
 ## Check before recording
 - [ ] Every blank is filled from a saved result, or its line is gone
-- [ ] Simulation numbers come from the engine we shipped, seed 2, not the older table in the idea doc
+- [ ] Simulation numbers match `apps/web/public/sim.json` (seed 2), made by the engine we shipped
 - [ ] The place where the app lost is said out loud. If it lost nowhere, say "This group is too small to prove anything" instead
 - [ ] Airplane mode, the handoff and the encryption all work in the version shown
 - [ ] If a real caregiver gave feedback, the last part says so, with their permission
 - [ ] No real names, faces or health data on screen
 - [ ] Final length is under 3:00
 
-**Don't say:** "pain found 9 minutes sooner", "the cause is usually medical", "faster handoffs", "HIPAA", or "nothing else does this". If asked, say "we found none that join these parts".
+**Don't say:** "the app beats caregivers", "pain found 9 minutes sooner", "the cause is usually medical", "faster handoffs", "HIPAA", or "nothing else does this". If asked, say "we found none that join these parts".
 
 ## Sources for the spoken facts (checked Dec 23, 2026)
 - Study of 56 carers and 25 patients: Regnard and others, 2007. https://doi.org/10.1111/j.1365-2788.2006.00875.x

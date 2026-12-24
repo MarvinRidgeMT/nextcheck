@@ -38,19 +38,24 @@ Each part feeds the next: KNOW sets the starting odds for FIND, NOTICE supplies 
 - **Left out:** camera, wearable, sound translator, chatbot advice.
 
 ## Tests so far (all simulated; the rates are my assumptions, not patient data)
-**A. FIND, retested fairly on Dec 23.** 8,000 episodes per row, 13 causes. The engine may now check something twice, its beliefs are deliberately wrong, and it faces a sensible caregiver who follows visible clues, not just a fixed list.
+**A. FIND, run on the engine that ships (Dec 23, seed 2).** 8,000 episodes per row, 13 causes, plus 15% of episodes whose cause isn't on the list. Saved in `apps/web/public/sim.json`; rerun with `pnpm --filter sim bench`.
 
-| Who is searching | Fixed within 30 min | Fixed within 60 min | Pain fixed within 30 min |
-|---|---|---|---|
-| Sensible caregiver, alone | 49% | 65% | 36% |
-| Sensible caregivers, second one starts over after 4 checks | 53% | 69% | 43% |
-| Engine, somewhat wrong beliefs | **62%** | **78%** | 44% |
-| Engine, badly wrong beliefs | 55% | 71% | 37% |
+| Who is searching | Fixed within 15 min | Within 30 min | Within 60 min | Pain fixed within 30 min |
+|---|---|---|---|---|
+| Sensible caregiver, alone | 40% | 48% | 53% | 45% |
+| Sensible caregivers, second one starts over after 4 checks | 40% | 55% | 64% | 53% |
+| App, exact beliefs | 32% | 45% | 60% | 46% |
+| App, beliefs wrong by 0.4 | 28% | 42% | 58% | 41% |
+| App, beliefs wrong by 0.8 | 22% | 35% | 50% | 34% |
 
-- The engine beats a sensible caregiver overall when its beliefs are roughly right. When they are badly wrong, most of the lead goes.
-- **For pain it is not a clear win.** It ties with the two-caregiver case, and loses to it when its beliefs are badly wrong.
-- **Remembering what was ruled out is not proven to save time.** Starting over did slightly better than one caregiver alone, because a second look catches missed causes. So the engine must recommend second looks, and the handoff is sold as "nobody starts blind", not "faster".
-- The simulation assumes some behaviours hint at a cause (such as guarding an ear). Gap 1 says that is shaky. The real engine should lean on events (last stool, meal, fever, sleep) over behaviour.
+Gaps under about 2 points are noise. Our numbers are guesses, so quote the 0.4 row, not the exact one.
+
+- **At 30 minutes the app loses to a sensible caregiver,** and by more to two of them.
+- **At 60 minutes it beats one caregiver,** unless its beliefs are badly wrong. It never beats two.
+- **For pain it also loses.** With exact beliefs it ties with one caregiver.
+- **Why:** the simulated caregivers get a clue from behaviour that the app never sees: right about 40% of the time when the cause is on the list, and random 20% of the time. Gap 1 says real clues like that are shaky. They also start from a good order of checks, which makes them hard to beat.
+- **Remembering what was ruled out is not proven to save time.** Starting over did better than one caregiver alone, because a second look catches missed causes, and the second person gets a fresh clue. So the engine must recommend second looks, and the handoff is sold as "nobody starts blind", not "faster".
+- **When the cause isn't on the list,** the app usually says "get help" because 30 minutes have passed, not because it noticed.
 
 **B. LEARN.** Chance of spotting one hidden cause behind 40-60% of episodes, with false flags held to about 5%.
 
@@ -62,6 +67,7 @@ Each part feeds the next: KNOW sets the starting odds for FIND, NOTICE supplies 
 So LEARN is slow, and only useful with a short suspect list and easy daily logging. It must say "not enough data yet" most of the time.
 
 ### Corrections to the earlier version of this plan
+- An older table here said the engine fixed 62% within 30 minutes and beat a sensible caregiver. That was an earlier simulation, not the engine we ship. Don't use it.
 - The old handoff table said the app beat starting over (21.8 vs 29.5 minutes). It left out that starting over solved MORE episodes (65.0% vs 56.5%).
 - Its "minutes to the cause" counted unsolved episodes, so the label was wrong.
 - "Pain found 9 minutes sooner" was against a plain fixed list. Don't use it.
