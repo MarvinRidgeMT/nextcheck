@@ -357,7 +357,7 @@ pickQuestion(s: State, patterns: Pattern[], now: number): Question | null
 **Files:** `apps/web/src/sync.ts`, `screens/Invite.tsx`
 **Consumes:** Tasks 3, 4, 5
 - [x] Playwright with two browsers: B joins by link and sees A's tried checks; both go offline, act, reconnect and end identical; blocking the socket still syncs within 10 seconds; the server's stored rows don't contain the demo person's name
-- [ ] Test on two real phones, one an iPhone if possible.
+- [x] Test on two real phones, one an iPhone if possible. (Worked on Dec 24. Which phones and browsers wasn't noted.)
 - [x] Commit `feat: live handoff`
 
 Built beyond the files above, because two phones needed it:
