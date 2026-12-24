@@ -1,9 +1,11 @@
-// Checks a running NextCheck from the outside: page, offline script, server,
+// Checks a running NextCheck from the outside: page, added scripts, offline script, server,
 // database and live socket. It sends made-up bytes, never health data.
 // Usage: node scripts/check-live.mjs https://the-address
 import { randomBytes, randomUUID } from 'node:crypto'
 
 const WAIT_MS = 10_000
+// Some hosts only add their own scripts to pages that a browser asks for.
+const AS_A_BROWSER = { Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Safari/604.1' }
 const base = new URL(process.argv[2] ?? 'http://localhost:8000')
 const at = (path) => new URL(path, base)
 
@@ -48,9 +50,13 @@ function listen(token) {
 }
 
 async function main() {
-  const page = await get('/')
-  check(page.ok && (await page.text()).includes('<title>NextCheck</title>'), 'the phone app opens')
-  check((await get('/sw.js')).ok, 'the offline script is there')
+  const page = await get('/', { headers: AS_A_BROWSER })
+  const html = await page.text()
+  check(page.ok && html.includes('<title>NextCheck</title>'), 'the phone app opens')
+  check(!/<script[^>]+src=["']?(https?:)?\/\//i.test(html), 'the host adds no script of its own')
+  const offline = await get('/sw.js')
+  check(offline.ok, 'the offline script is there')
+  check(offline.headers.get('cache-control')?.includes('no-cache'), 'the host keeps no old offline script')
   check((await (await get('/health')).json()).ok === true, 'the server answers')
 
   const circleId = randomUUID()

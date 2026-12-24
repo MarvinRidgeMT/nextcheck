@@ -12,6 +12,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import timedelta
+from pathlib import PurePath
 from typing import Annotated
 from uuid import UUID
 
@@ -41,6 +42,11 @@ from db import Device
 # too if it also hands out the phone app.
 LOCAL_DATABASE_URL = "postgresql://localhost/nextcheck_dev"
 LOCAL_ORIGIN = "http://localhost:5173"
+
+# Asks a host's proxy not to add scripts to the page or keep an old copy of it.
+# Built files in here have a new name for each version, so they don't need it.
+BUILT_FILES = "assets"
+APP_FILE_RULES = "no-cache, no-transform"
 
 INVITE_LASTS = timedelta(minutes=10)
 JOINS_PER_MINUTE = 10
@@ -384,6 +390,14 @@ async def _serve_live(app: FastAPI, socket: WebSocket) -> None:
             sending.cancel()
 
 
+class _PhoneApp(StaticFiles):
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if PurePath(path).parts[:1] != (BUILT_FILES,):
+            response.headers["Cache-Control"] = APP_FILE_RULES
+        return response
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="NextCheck relay", lifespan=_lifespan)
     app.state.doorbell = Doorbell()
@@ -406,7 +420,7 @@ def create_app() -> FastAPI:
     _add_event_routes(app)
     # Last, because it answers every address that nothing above has taken.
     if web_dir := os.environ.get("WEB_DIR"):
-        app.mount("/", StaticFiles(directory=web_dir, html=True))
+        app.mount("/", _PhoneApp(directory=web_dir, html=True))
     return app
 
 
