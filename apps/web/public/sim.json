@@ -1,0 +1,84 @@
+{
+  "simulated": true,
+  "seed": 2,
+  "episodes": 8000,
+  "assumptions": [
+    "Every number is simulated. How common each cause is, how long checks take and how often they work are our guesses, not patient data.",
+    "The simulated world uses the same guesses the app ships with. \"Wrongness\" is how far the app's copy of them was knocked off.",
+    "People see the same facts and pain signs as the app, plus a clue in the behaviour: right about 40% of the time when the cause is on the list, and random 20% of the time. The app never gets that clue.",
+    "The second caregiver reads the behaviour afresh, so two people get two chances at a right clue.",
+    "The time to get help is almost always the 30-minute limit, not the app noticing that the cause is not on its list.",
+    "The order people fall back on is a good one: close to the best order under these guesses. That makes them hard to beat.",
+    "The app user always does the first check offered. Answering the app's questions takes no time.",
+    "A second look at the same cause is as likely to work as the first.",
+    "Nobody is ever unable to try a check, and once something helps, it stays helped.",
+    "In 15% of episodes the cause is not on the list, so nobody can fix it."
+  ],
+  "rows": [
+    {
+      "searcher": "oneCaregiver",
+      "wrongness": null,
+      "seed": 2,
+      "episodes": 8000,
+      "fixedBy15": 0.398625,
+      "fixedBy30": 0.482625,
+      "fixedBy60": 0.534125,
+      "painEpisodes": 3413,
+      "painFixedBy30": 0.44887196015235864,
+      "unlistedEpisodes": 1156,
+      "minutesToGetHelp": null
+    },
+    {
+      "searcher": "twoCaregivers",
+      "wrongness": null,
+      "seed": 2,
+      "episodes": 8000,
+      "fixedBy15": 0.398625,
+      "fixedBy30": 0.546875,
+      "fixedBy60": 0.636125,
+      "painEpisodes": 3413,
+      "painFixedBy30": 0.5262232639906241,
+      "unlistedEpisodes": 1156,
+      "minutesToGetHelp": null
+    },
+    {
+      "searcher": "app",
+      "wrongness": 0,
+      "seed": 2,
+      "episodes": 8000,
+      "fixedBy15": 0.295125,
+      "fixedBy30": 0.433,
+      "fixedBy60": 0.59375,
+      "painEpisodes": 3413,
+      "painFixedBy30": 0.4037503662467038,
+      "unlistedEpisodes": 1156,
+      "minutesToGetHelp": 30
+    },
+    {
+      "searcher": "app",
+      "wrongness": 0.4,
+      "seed": 2,
+      "episodes": 8000,
+      "fixedBy15": 0.2645,
+      "fixedBy30": 0.398375,
+      "fixedBy60": 0.56,
+      "painEpisodes": 3413,
+      "painFixedBy30": 0.34192792264869615,
+      "unlistedEpisodes": 1156,
+      "minutesToGetHelp": 30
+    },
+    {
+      "searcher": "app",
+      "wrongness": 0.8,
+      "seed": 2,
+      "episodes": 8000,
+      "fixedBy15": 0.212125,
+      "fixedBy30": 0.332625,
+      "fixedBy60": 0.485625,
+      "painEpisodes": 3413,
+      "painFixedBy30": 0.29065338411954295,
+      "unlistedEpisodes": 1156,
+      "minutesToGetHelp": 30
+    }
+  ]
+}
