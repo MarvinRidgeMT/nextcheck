@@ -1,0 +1,110 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eef3f2, #0e1614);
+  --card: light-dark(#ffffff, #17221f);
+  --ink: light-dark(#10211e, #ecf3f1);
+  --quiet: light-dark(#435550, #b3c2bd);
+  --line: light-dark(#7d918b, #61756f);
+  --main: light-dark(#0b5a50, #86dbc9);
+  --on-main: light-dark(#ffffff, #05221d);
+  --alert: light-dark(#a02310, #ffab98);
+  --on-alert: light-dark(#ffffff, #380a02);
+  --alert-card: light-dark(#fdeae5, #35150e);
+  --gap: 1rem;
+  --touch: 3.75rem; /* 60px. The plan's minimum is 56px. */
+
+  font: 1.1875rem/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  scroll-padding-bottom: 7rem; /* keeps a focused field clear of the bottom buttons */
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p, ul { margin: 0; }
+ul { padding-left: 1.25rem; }
+li + li { margin-top: 0.25rem; }
+p, li, h1, h2, strong { overflow-wrap: anywhere; }
+
+main, form, section { display: flex; flex-direction: column; gap: var(--gap); }
+main {
+  min-height: 100svh;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: var(--gap) var(--gap) calc(var(--gap) + env(safe-area-inset-bottom));
+}
+section, .plain { margin-top: 0.5rem; }
+
+h1 { font-size: 2rem; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+h1:focus { outline: none; }
+h2 { font-size: 1.3125rem; line-height: 1.25; }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+.label { font-weight: 700; color: var(--main); }
+.lead { font-size: 1.375rem; line-height: 1.35; }
+.how { font-size: 1.5rem; line-height: 1.3; }
+.quiet { color: var(--quiet); font-size: 1.125rem; }
+.plan { white-space: pre-line; }
+
+button, .call, select, input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+button, .call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+  flex-wrap: wrap;
+  column-gap: 0.375rem;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation; /* no zoom on a fast second tap */
+}
+button:active, .call:active { transform: translateY(1px); }
+button:disabled { opacity: 0.6; cursor: default; }
+:focus-visible { outline: 4px solid light-dark(#1f5fd6, #9cc2ff); outline-offset: 2px; }
+
+.main { background: var(--main); border-color: var(--main); color: var(--on-main); }
+.huge { min-height: 4.5rem; font-size: 1.375rem; }
+.plain { background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
+.call { background: var(--alert); border-color: var(--alert); color: var(--on-alert); font-size: 1.375rem; }
+.number { white-space: nowrap; }
+.help { width: auto; border-color: var(--alert); color: var(--alert); }
+main > a:not(.call) { color: var(--main); display: flex; align-items: center; min-height: var(--touch); }
+
+.signs { list-style: none; padding: 0; }
+.signs li + li { margin-top: 0.5rem; }
+.signs button { justify-content: flex-start; text-align: left; font-weight: 500; }
+
+.field { display: flex; flex-direction: column; gap: 0.375rem; font-weight: 650; }
+.field select, .field input { font-weight: 400; }
+[aria-invalid='true'] { border-color: var(--alert); }
+.error { color: var(--alert); font-weight: 650; }
+.save-error { position: sticky; top: 0; z-index: 1; max-width: 34rem; margin: 0 auto; padding: var(--gap); background: var(--alert-card); }
+
+.option, .banner { padding: var(--gap); border-radius: 1.125rem; background: var(--card); }
+.banner { background: var(--alert-card); border: 2px solid var(--alert); }
+.why { padding: 0 0 0 0.875rem; border-left: 4px solid var(--main); list-style: none; }
+.tried { list-style: none; padding: 0; }
+.tried li { padding: 0.625rem 0; border-top: 1px solid var(--line); margin: 0; }
+.tried span { display: block; color: var(--quiet); }
+
+/* Sits at the bottom of a short screen and stays in reach on a long one. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  margin: auto calc(-1 * var(--gap)) calc(-1 * var(--gap) - env(safe-area-inset-bottom));
+  padding: var(--gap) var(--gap) calc(var(--gap) + env(safe-area-inset-bottom));
+  background: var(--page);
+  border-top: 1px solid var(--line);
+}
+.actions > button + button { margin-top: 0.625rem; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+.answers > :nth-child(3) { grid-column: 1 / -1; }

@@ -1,4 +1,21 @@
 import { createRoot } from 'react-dom/client'
+import { App } from './App'
+import { openStore } from './db'
+import './styles.css'
 
-// Placeholder. Task 5 replaces this with the real screens.
-createRoot(document.getElementById('root')!).render(<h1>NextCheck</h1>)
+const root = createRoot(document.getElementById('root')!)
+
+openStore().then(
+  () => root.render(<App />),
+  (error: unknown) => {
+    console.error(error)
+    root.render(
+      <main>
+        <h1>NextCheck can’t open its storage</h1>
+        <p>Private browsing or a full phone can cause this. Open it in a normal window and try again.</p>
+        <p>If you are worried about someone, don’t wait.</p>
+        <a className="call" href="tel:911">Call 911</a>
+      </main>,
+    )
+  },
+)
