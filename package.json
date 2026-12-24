@@ -1,0 +1,16 @@
+{
+"packageManager": "pnpm@12.30.1",
+  "name": "nextcheck",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "e2e": "pnpm --filter web e2e",
+    "api": "cd apps/api && uv run uvicorn main:app --reload --port 8000",
+    "test:api": "cd apps/api && uv run pytest"
+  },
+  "devDependencies": { "typescript": "7.1.2", "vitest": "5.1.2", "fast-check": "5.0.1" }
+}
