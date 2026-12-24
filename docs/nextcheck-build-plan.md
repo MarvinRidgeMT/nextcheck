@@ -323,14 +323,14 @@ replay(events: Event[]): State            // State.openEpisode is the Episode fr
 seal(key: CryptoKey, e: Event): Promise<Sealed>
 open(key: CryptoKey, s: Sealed): Promise<Event>
 ```
-- [ ] Failing tests:
+- [x] Failing tests:
   - any shuffle of the same events gives the same `State` (fast-check)
   - repeats change nothing
   - a phone 3 hours behind still writes events that sort after what it has seen
   - two offline results for the same check are both kept
   - changing the id, clock or circle of a sealed event makes `open` fail
   - an unknown event type doesn't crash replay
-- [ ] Implement, run, commit `feat(log): mergeable encrypted event log`
+- [x] Implement, run, commit `feat(log): mergeable encrypted event log`
 
 ### Task 5: App shell and the FIND screens
 **Files:** `apps/web/src/{db,sync}.ts`, `screens/{Home,RedFlags,NextCheck,GetHelp}.tsx`
