@@ -210,8 +210,8 @@ test('an emergency sign stays on Get help when the episode came from elsewhere a
   await page.evaluate(() => new Promise<void>((resolve) => {
     const opening = indexedDB.open('nextcheck')
     opening.onsuccess = () => {
-      const changing = opening.result.transaction('events', 'readwrite')
-      const events = changing.objectStore('events')
+      const changing = opening.result.transaction('log', 'readwrite')
+      const events = changing.objectStore('log')
       events.index('clock').openCursor(null, 'prev').onsuccess = (found) => {
         (found.target as IDBRequest<IDBCursorWithValue>).result.delete()
       }

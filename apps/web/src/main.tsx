@@ -1,12 +1,16 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { openStore } from './db'
+import { startSync } from './sync'
 import './styles.css'
 
 const root = createRoot(document.getElementById('root')!)
 
 openStore().then(
-  () => root.render(<App />),
+  () => {
+    root.render(<App />)
+    startSync()
+  },
   (error: unknown) => {
     console.error(error)
     root.render(

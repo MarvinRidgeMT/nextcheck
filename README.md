@@ -11,6 +11,19 @@ pnpm dev
 pnpm test
 ```
 
+Sharing between phones also needs the server. `.env.example` lists its settings and database names.
+
+```
+pnpm api
+```
+
+The browser tests start their own server and use their own database:
+
+```
+createdb nextcheck_e2e
+pnpm e2e
+```
+
 ## Put it online
 The `Dockerfile` puts the phone app and the server in one container, at one address. The host needs to allow WebSockets, and to set:
 

@@ -96,6 +96,9 @@ main > a:not(.call) { color: var(--main); display: flex; align-items: center; mi
 .tried li { padding: 0.625rem 0; border-top: 1px solid var(--line); margin: 0; }
 .tried span { display: block; color: var(--quiet); }
 
+/* Always dark on white, so a camera can read it in dark mode too. */
+.code { display: block; width: 100%; max-width: 20rem; height: auto; margin: 0 auto; border-radius: 0.875rem; }
+
 /* Sits at the bottom of a short screen and stays in reach on a long one. */
 .actions {
   position: sticky;

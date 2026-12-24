@@ -60,6 +60,13 @@ describe('seal and open', () => {
     await expect(open(await newKey(), sealed)).rejects.toMatchObject({ name: 'OperationError' })
   })
 
+  it('refuses a time so far ahead that every phone taking it on could no longer save', async () => {
+    const absurd = { ...original, clock: clockAt(999_999_999_999_999) }
+    await expect(open(key, await seal(key, absurd))).rejects.toThrow('time')
+    const wrongYear = { ...original, clock: clockAt(Date.UTC(2050, 0, 1)) }
+    expect(await open(key, await seal(key, wrongYear))).toEqual(wrongYear)
+  })
+
   it('keeps an event type it does not know', async () => {
     const future = event(4, 0, 'somethingNew', { hello: [1, 2] })
     expect(await open(key, await seal(key, future))).toEqual(future)

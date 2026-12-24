@@ -2,7 +2,7 @@ import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { receive, tick } from './clock'
 import type { Event } from './events'
-import { replay } from './replay'
+import { openSigns, replay } from './replay'
 import { CIRCLE, clockAt, event, HOUR, MINUTE, NINE_AM, PHONE_A, PHONE_B, uuid } from './testing'
 
 const start = (n: number, minute: number, episodeId = 'ep1', device = PHONE_A) =>
@@ -159,10 +159,43 @@ describe('episodes', () => {
     expect(replay([...both, end(3, 5, 'ep2')]).openEpisode?.id).toBe('ep1')
   })
 
+  it('lets an ending from Get help replace one from a phone that had not seen the emergency sign', () => {
+    const over = (n: number, minute: number, reason: string) => event(n, minute, 'episodeEnded', { episodeId: 'ep1', reason })
+    const endedAs = (...events: Event[]) => replay([start(1, 0), ...events]).episodes[0]?.ended
+    expect(endedAs(over(2, 5, 'calm'), over(3, 9, 'gotHelp'))).toEqual({ at: at(9), reason: 'gotHelp' })
+    expect(endedAs(over(2, 5, 'stopped'), over(3, 9, 'mistake'))).toEqual({ at: at(9), reason: 'mistake' })
+    expect(endedAs(over(2, 5, 'gotHelp'), over(3, 9, 'calm'))).toEqual({ at: at(5), reason: 'gotHelp' })
+    expect(endedAs(over(2, 5, 'gotHelp'), over(3, 9, 'mistake'))).toEqual({ at: at(5), reason: 'gotHelp' })
+  })
+
   it('does not restart an episode that was already started', () => {
     const state = replay([start(1, 0), result(2, 1, 'ear', 'didntHelp'), start(3, 2)])
     expect(state.episodes).toHaveLength(1)
     expect(state.openEpisode).toMatchObject({ startedAt: at(0), tried: [{ cause: 'ear' }] })
+  })
+})
+
+describe('answering a red flag on Get help', () => {
+  const over = (n: number, minute: number, reason: string, seen?: number[]) =>
+    event(n, minute, 'episodeEnded', { episodeId: 'ep1', reason, ...(seen && { seen: seen.map(uuid) }) })
+  const left = (...events: Event[]) => openSigns(replay([start(1, 0), ...events]).episodes[0]!).map((sign) => sign.flag)
+
+  it('covers the signs that phone had seen, and no others', () => {
+    const accident = flag(2, 1, 'choking')
+    for (const minute of [2, 6]) { // the other phone's sign can be older or newer than the answer
+      expect(left(accident, flag(3, minute, 'breathing', PHONE_B), over(4, 4, 'mistake', [2]))).toEqual(['breathing'])
+      expect(left(accident, flag(3, minute, 'choking', PHONE_B), over(4, 4, 'gotHelp', [2]))).toEqual(['choking'])
+    }
+    expect(left(accident, flag(3, 2, 'breathing', PHONE_B), over(4, 4, 'mistake', [2]), over(5, 8, 'gotHelp', [3]))).toEqual([])
+  })
+
+  it('is the only thing that covers a sign', () => {
+    expect(left(flag(2, 1, 'choking'), over(3, 4, 'calm'))).toEqual(['choking'])
+    expect(left(flag(2, 1, 'none'))).toEqual([])
+  })
+
+  it('covers everything before it when it comes from the first version, which did not list signs', () => {
+    expect(left(flag(2, 1, 'choking'), over(3, 4, 'gotHelp'))).toEqual([])
   })
 })
 

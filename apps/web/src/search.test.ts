@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { CATALOG, CAUSES, type Facts, type Tried } from 'engine'
 import { describe, expect, it } from 'vitest'
-import { CLAIM_LASTS, viewOf, type Offer } from './search'
+import { CLAIM_LASTS, openSearch, viewOf, type Offer } from './search'
 import { episode, later, MINUTE, OTHER_PHONE, START, THIS_PHONE } from './testing'
 
 const LOUD: Facts = { loud: true }
@@ -171,4 +171,65 @@ it('puts a pain check in the first two, whichever option is picked each time', (
     }, [])
     expect(tried.some(({ cause }) => CATALOG[cause].group === 'pain')).toBe(true)
   }
+})
+
+describe('two phones that each started an episode while offline', () => {
+  const mine = episode({
+    id: 'mine', facts: { loud: true }, tried: [{ cause: 'noise', result: 'didntHelp', at: later(4) }],
+    claims: [{ cause: 'ear', until: later(9), deviceId: THIS_PHONE }],
+  })
+  const theirs = episode({
+    id: 'theirs', startedAt: later(1), facts: { loud: false, sleepHours: 3 }, painSigns: true,
+    tried: [{ cause: 'hunger', result: 'helped', at: later(3) }], redFlags: ['breathing'],
+  })
+
+  it('are one search, with everything both phones know', () => {
+    expect(openSearch([mine, theirs])?.episode).toEqual({
+      id: 'theirs', startedAt: START, facts: { loud: true, sleepHours: 3 }, painSigns: true,
+      tried: [theirs.tried[0], mine.tried[0]], claims: mine.claims, redFlags: ['breathing'],
+    })
+  })
+
+  it('show an emergency sign from either one', () => {
+    const search = openSearch([{ ...mine, redFlags: ['breathing'] }, { ...theirs, redFlags: [] }])
+    expect(viewOf(search!.episode, THIS_PHONE, later(5))).toEqual({ name: 'emergency', flags: ['breathing'] })
+  })
+
+  it('still ask about emergency signs when neither phone has', () => {
+    expect(openSearch([{ ...mine, redFlags: null }, { ...theirs, redFlags: null }])?.episode.redFlags).toBeNull()
+  })
+
+  it('keep the separate records, so each answer can go to the right one', () => {
+    expect(openSearch([mine, theirs])?.parts).toEqual([mine, theirs])
+  })
+
+  it('stay apart when the older one was left open hours before', () => {
+    const old = { ...mine, startedAt: later(-300), tried: [], claims: [] }
+    // Named, so it can be closed too. Otherwise it would come back when the newer one ends.
+    expect(openSearch([old, theirs])).toEqual({ episode: theirs, parts: [theirs], forgotten: [old] })
+  })
+
+  it('never leave out an emergency sign because the other phone started later', () => {
+    const old = { ...mine, startedAt: later(-300), tried: [], claims: [], redFlags: ['breathing'] }
+    expect(openSearch([old, { ...theirs, redFlags: [] }])?.episode.redFlags).toEqual(['breathing'])
+  })
+
+  const flagged = {
+    ...mine, redFlags: ['choking', 'breathing'], signs: [{ id: 's1', flag: 'choking' }, { id: 's2', flag: 'breathing' }],
+  }
+
+  it.each(['calm', 'mistake'])('stay open after "%s" while a sign nobody has answered is left', (reason) => {
+    const search = openSearch([{ ...flagged, answeredSigns: ['s1'], ended: { at: later(5), reason } }])
+    expect(viewOf(search!.episode, THIS_PHONE, later(6))).toEqual({ name: 'emergency', flags: ['breathing'] })
+  })
+
+  it('are over once every sign was answered', () => {
+    const answered = { ...flagged, answeredSigns: ['s1', 's2'], ended: { at: later(5), reason: 'gotHelp' } }
+    expect(openSearch([answered])).toBeNull()
+  })
+
+  it('leave out episodes that have ended', () => {
+    expect(openSearch([{ ...mine, ended: { at: later(5), reason: 'calm' } }, theirs])?.parts).toEqual([theirs])
+    expect(openSearch([{ ...mine, ended: { at: later(5), reason: 'calm' } }])).toBeNull()
+  })
 })

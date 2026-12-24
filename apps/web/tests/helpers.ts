@@ -49,7 +49,7 @@ export function savedEvents(page: Page): Promise<SavedEvent[]> {
     const opening = indexedDB.open('nextcheck')
     opening.onerror = () => reject(opening.error)
     opening.onsuccess = () => {
-      const all = opening.result.transaction('events').objectStore('events').index('clock').getAll()
+      const all = opening.result.transaction('log').objectStore('log').index('clock').getAll()
       all.onerror = () => reject(all.error)
       all.onsuccess = () => { opening.result.close(); resolve(all.result) }
     }

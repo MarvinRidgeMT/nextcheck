@@ -1,3 +1,4 @@
+import { timeOf } from './clock'
 import { checkEnvelope, checkEvent, type Event } from './events'
 
 /** What the server stores. `iv` and `body` are padded base64; `body` hides the event's type and data. */
@@ -12,6 +13,8 @@ export interface Sealed {
 type Header = Pick<Sealed, 'id' | 'circleId' | 'deviceId' | 'clock'>
 
 const IV_BYTES = 12
+/** Phones take on the newest time they receive. Much later than this and their next clocks would have too many digits. */
+const LATEST_TIME = Date.UTC(2100, 0, 1)
 
 const toBase64 = (bytes: Uint8Array): string =>
   btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
@@ -40,5 +43,7 @@ export async function open(key: CryptoKey, s: Sealed): Promise<Event> {
   const header = { id, circleId, deviceId, clock }
   const secret = await crypto.subtle.decrypt(lock(fromBase64(s.iv), header), key, fromBase64(s.body))
   const { type, data } = JSON.parse(new TextDecoder().decode(secret))
-  return checkEnvelope({ ...header, type, data })
+  const event = checkEnvelope({ ...header, type, data })
+  if (timeOf(clock) > LATEST_TIME) throw new Error('The time of this event cannot be right')
+  return event
 }

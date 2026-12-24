@@ -2,6 +2,9 @@ import { timeOf } from './clock'
 import type { Claim, Daily, Episode, Question, Tried } from './engineTypes'
 import { readKnown, type Event, type EventData, type KnownEvent, type Profile } from './events'
 
+/** One time an emergency sign was picked. `id` is the event's. */
+export interface Sign { id: string; flag: string }
+
 /** The engine's Episode, plus what the screens and the doctor page need. */
 export interface EpisodeRecord extends Episode {
   id: string
@@ -10,6 +13,9 @@ export interface EpisodeRecord extends Episode {
   /** Which phone is doing each check, so a reopened app can return to its own. */
   claims: (Claim & { deviceId: string })[]
   ended?: { at: number; reason: string }
+  /** Each time a sign was picked, and which of those somebody answered on Get help. Use `openSigns`. */
+  signs?: Sign[]
+  answeredSigns?: string[]
 }
 
 export interface QuestionRecord extends Question {
@@ -87,7 +93,11 @@ type EpisodeEvent = Extract<KnownEvent, {
 function applyToEpisode(episode: EpisodeRecord, event: EpisodeEvent, at: number): EpisodeRecord {
   switch (event.type) {
     case 'redFlagAnswered':
-      return { ...episode, redFlags: addRedFlag(episode.redFlags ?? [], event.data.flag) }
+      return {
+        ...episode,
+        redFlags: addRedFlag(episode.redFlags ?? [], event.data.flag),
+        ...(event.data.flag !== 'none' && { signs: [...(episode.signs ?? []), { id: event.id, flag: event.data.flag }] }),
+      }
     case 'checkClaimed': {
       const { causeId: cause, until } = event.data
       const claim = { cause, until, deviceId: event.deviceId }
@@ -100,8 +110,26 @@ function applyToEpisode(episode: EpisodeRecord, event: EpisodeEvent, at: number)
     case 'calmConfirmed':
       return { ...episode, tried: answerStillCalm(episode.tried, event.data) }
     case 'episodeEnded':
-      return episode.ended ? episode : { ...episode, ended: { at, reason: event.data.reason } }
+      return endEpisode(episode, event.data, at)
   }
+}
+
+/** Endings that can only be picked on the Get help screen. */
+const FROM_GET_HELP = ['gotHelp', 'mistake']
+
+/** Emergency signs that nobody has answered on Get help. They count even after another phone ended the episode. */
+export function openSigns({ signs = [], answeredSigns = [] }: EpisodeRecord): Sign[] {
+  return signs.filter((sign) => !answeredSigns.includes(sign.id))
+}
+
+/** The first ending counts, except that one from Get help replaces one from anywhere else. */
+function endEpisode(episode: EpisodeRecord, { reason, seen }: EventData<'episodeEnded'>, at: number): EpisodeRecord {
+  const isFromHelp = FROM_GET_HELP.includes(reason)
+  const replaces = isFromHelp && !FROM_GET_HELP.includes(episode.ended?.reason ?? '')
+  const ended = episode.ended && !replaces ? episode.ended : { at, reason }
+  if (!isFromHelp) return { ...episode, ended }
+  const covered = seen ?? (episode.signs ?? []).map((sign) => sign.id)
+  return { ...episode, ended, answeredSigns: [...(episode.answeredSigns ?? []), ...covered] }
 }
 
 /** A flag stays once raised. Another phone answering "none" must not hide it. */

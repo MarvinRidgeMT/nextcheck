@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { keepClockUp, now } from './db'
+import { keepClockUp, now, thisCircle } from './db'
+import { readLink, type Invitation } from './link'
 
 const REFRESH_EVERY = 5_000
 
@@ -43,4 +44,27 @@ export function useSave() {
     }
   }
   return { busy, failed, save }
+}
+
+/** The invite link this phone was opened with, if any, and a way to put it away. */
+export function useInvitation(): [Invitation | null, () => void] {
+  const [invitation, setInvitation] = useState(newInvitation)
+  useEffect(() => {
+    // Opening a link while the app is already open only changes the part after the #.
+    const read = () => {
+      const found = newInvitation()
+      if (found) setInvitation(found)
+    }
+    addEventListener('hashchange', read)
+    return () => removeEventListener('hashchange', read)
+  }, [])
+
+  return [invitation, () => setInvitation(null)]
+}
+
+function newInvitation(): Invitation | null {
+  const invitation = readLink(location.hash)
+  // The link holds the key, so don't leave it in the address bar.
+  if (invitation) history.replaceState(null, '', location.pathname)
+  return invitation?.circleId === thisCircle() ? null : invitation
 }

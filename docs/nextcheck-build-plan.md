@@ -356,9 +356,16 @@ pickQuestion(s: State, patterns: Pattern[], now: number): Question | null
 ### Task 7: Two phones
 **Files:** `apps/web/src/sync.ts`, `screens/Invite.tsx`
 **Consumes:** Tasks 3, 4, 5
-- [ ] Playwright with two browsers: B joins by link and sees A's tried checks; both go offline, act, reconnect and end identical; blocking the socket still syncs within 10 seconds; the server's stored rows don't contain the demo person's name
+- [x] Playwright with two browsers: B joins by link and sees A's tried checks; both go offline, act, reconnect and end identical; blocking the socket still syncs within 10 seconds; the server's stored rows don't contain the demo person's name
 - [ ] Test on two real phones, one an iPhone if possible.
-- [ ] Commit `feat: live handoff`
+- [x] Commit `feat: live handoff`
+
+Built beyond the files above, because two phones needed it:
+- `screens/{Join,Sharing}.tsx`, `src/link.ts`, `public/takeover.js` (moves phones on from the first live version).
+- `packages/log`: an ending from Get help now lists the emergency signs it answers (`episodeEnded.seen`). A sign stays open until one of those covers it, whatever the other phone did.
+- Two searches started offline show as one. Both stay in the record.
+
+Left for later: removing a phone, cancelling an unused code (it stops working after 10 minutes), and joining from an app installed on an iPhone's Home Screen, which doesn't share storage with Safari.
 
 ### Task 8: LEARN and the Lab page
 **Files:** `engine/src/pattern.ts`, `apps/web/src/patternWorker.ts`, `screens/{Patterns,Lab}.tsx`

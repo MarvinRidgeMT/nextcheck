@@ -4,6 +4,7 @@ import type { Doing, NothingLeft, Offer, Option } from '../search'
 import { CHECKS } from '../words'
 import { HelpBanner } from './HelpBanner'
 import { Screen } from './Screen'
+import { Sharing } from './Sharing'
 
 const HOW_SURE: Record<Sureness, string> = { best: 'Best next step', good: 'Good next step', close: 'Close call' }
 
@@ -16,9 +17,10 @@ interface Props {
   onResult: (cause: CauseId, result: Result) => void
   onStop: () => void
   onGetHelp: () => void
+  onInvite: () => void
 }
 
-export function NextCheck({ view, tried, now, busy, onStart, onResult, onStop, onGetHelp }: Props) {
+export function NextCheck({ view, tried, now, busy, onStart, onResult, onStop, onGetHelp, onInvite }: Props) {
   const banner = <HelpBanner reason={view.getHelp} onOpen={onGetHelp} />
   const rest = (
     <>
@@ -26,6 +28,7 @@ export function NextCheck({ view, tried, now, busy, onStart, onResult, onStop, o
       {view.name !== 'nothingLeft' && (
         <p className="quiet">The app starts from our own guesses, not patient data. You know more than it does.</p>
       )}
+      <Sharing onInvite={onInvite} />
       <Stop busy={busy} onStop={onStop} />
     </>
   )

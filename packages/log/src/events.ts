@@ -61,7 +61,8 @@ const DATA = {
   checkClaimed: z.object({ episodeId: text, causeId: cause, until: amount }),
   checkResult: z.object({ episodeId: text, causeId: cause, result: z.enum(['helped', 'didntHelp', 'couldntTry']) }),
   calmConfirmed: z.object({ episodeId: text, causeId: cause, stillCalm: z.boolean() }),
-  episodeEnded: z.object({ episodeId: text, reason: text }),
+  /** `seen` = the emergency signs this answers on Get help, by event id. The first version didn't save it. */
+  episodeEnded: z.object({ episodeId: text, reason: text, seen: z.array(text).optional() }),
   questionRaised: z.object({
     questionId: text,
     rule: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
