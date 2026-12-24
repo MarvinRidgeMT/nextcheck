@@ -4,7 +4,7 @@
 
 **App:** React, Vite, vite-plugin-pwa, Dexie, zod, qrcode, TypeScript
 **Server:** FastAPI, Uvicorn, asyncpg, Pydantic, PostgreSQL
-**Hosting:** Docker, uv
+**Hosting:** Docker, uv, Deployxa (app and server), Neon (PostgreSQL database)
 **Tests:** Vitest, fast-check, Playwright, pytest, HTTPX
 **Sources:**
 - MedlinePlus (emergency signs): https://medlineplus.gov/ency/patientinstructions/000594.htm

@@ -368,7 +368,8 @@ pickQuestion(s: State, patterns: Pattern[], now: number): Question | null
 - [ ] Commit `feat: patterns and lab`
 
 ### Task 9: Put it online and test with people
-- [ ] **First evening:** deploy a tiny page, a FastAPI hello, a database and a WebSocket. Try Deployxa first because it has a "Best Use" prize. Its listing names FastAPI, but I haven't confirmed WebSockets or PostgreSQL. If either fails, use another container host and move on. Pick one that doesn't sleep.
+- [x] **First evening:** deploy a tiny page, a FastAPI hello, a database and a WebSocket. Try Deployxa first because it has a "Best Use" prize. Its listing names FastAPI, but I haven't confirmed WebSockets or PostgreSQL. If either fails, use another container host and move on. Pick one that doesn't sleep.
+  - Done Dec 24 at https://nextcheck.deployxa.online (Deployxa, with the database on Neon). WebSockets and PostgreSQL both work there: the live check passed, and so did all 36 browser tests against that address.
 - [ ] **Role-play, 5-10 friends.** 4 cases each, 2 with the app and 2 with paper, order swapped, one handoff in each. One of us plays the person from a card and answers only what a check would reveal. Record solved or not, minutes, and "How lost did you feel taking over?" (1-5).
 - [ ] Report plain counts. This group is too small to prove anything, so say so.
 - [ ] Ask one parent, special-ed teacher or aide what is wrong with it.
