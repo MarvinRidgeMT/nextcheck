@@ -29,6 +29,7 @@ from fastapi import (
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -36,7 +37,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 import db
 from db import Device
 
-# Defaults are for local work only. A live server sets both variables.
+# Defaults are for local work only. A live server sets both variables, and WEB_DIR
+# too if it also hands out the phone app.
 LOCAL_DATABASE_URL = "postgresql://localhost/nextcheck_dev"
 LOCAL_ORIGIN = "http://localhost:5173"
 
@@ -402,6 +404,9 @@ def create_app() -> FastAPI:
 
     _add_circle_routes(app)
     _add_event_routes(app)
+    # Last, because it answers every address that nothing above has taken.
+    if web_dir := os.environ.get("WEB_DIR"):
+        app.mount("/", StaticFiles(directory=web_dir, html=True))
     return app
 
 

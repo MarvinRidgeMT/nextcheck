@@ -11,4 +11,18 @@ pnpm dev
 pnpm test
 ```
 
+## Put it online
+The `Dockerfile` puts the phone app and the server in one container, at one address. The host needs to allow WebSockets, and to set:
+
+- `DATABASE_URL`: a PostgreSQL address. Leave out `channel_binding=require` if the address has it, because the server won't start with it.
+- `ALLOWED_ORIGIN`: the live address, such as `https://nextcheck.example`.
+- `PORT`: only if the host doesn't use 8000.
+
+Then check it from the outside, and run the browser tests against it:
+
+```
+node scripts/check-live.mjs https://the-address
+E2E_URL=https://the-address pnpm e2e
+```
+
 The plan is in `docs/nextcheck-build-plan.md`.
