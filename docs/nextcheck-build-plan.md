@@ -303,15 +303,15 @@ interface Decision { check: CauseId | null; runnerUp: CauseId | null; reasons: s
 ### Task 3: Server
 **Files:** `apps/api/{main,db}.py`, `schema.sql`, `tests/`
 **Produces:** the API in section 5
-- [ ] Failing tests against a real PostgreSQL:
+- [x] Failing tests against a real PostgreSQL:
   - 50 parallel posts give `seq` 1 to 50 with no gaps
   - posting the same event twice stores it once
   - a device can't read another circle (404)
   - a used or expired invite is refused
   - a revoked device gets 401
   - 201 events, or a body over 16 KB, is refused
-- [ ] Implement with raw asyncpg. Store only SHA-256 hashes of tokens. Don't log bodies or tokens. Limit joins to 10 a minute per address.
-- [ ] Commit `feat(api): ordered encrypted event relay`
+- [x] Implement with raw asyncpg. Store only SHA-256 hashes of tokens. Don't log bodies or tokens. Limit joins to 10 a minute per address.
+- [x] Commit `feat(api): ordered encrypted event relay`
 
 ### Task 4: Event log, clock and encryption
 **Files:** `packages/log/src/{events,clock,replay,crypto}.ts`
