@@ -30,6 +30,7 @@ test('every screen has big buttons and big text, also on a narrow phone', async 
   await page.getByLabel('First name or nickname').fill('Maximiliana-Example-Longname')
   await page.getByLabel('Phone numbers').fill('Mum 555-010-0199')
   await button(page, 'Done').click()
+  await expect(title(page)).toHaveText(/What’s normal for/)
   await check('Their normal, filled in')
   await button(page, 'Back').click()
   await page.getByRole('group', { name: 'Are they their usual self today?' }).getByRole('button', { name: 'No' }).click()

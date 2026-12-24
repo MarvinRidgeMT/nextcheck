@@ -13,12 +13,14 @@ interface Props {
   /** Checks have been tried, so starting over loses something. */
   hasTried?: boolean
   busy: boolean
+  /** What the way back says. */
+  back?: string
   onBack: () => void
   onSigns: () => void
   onEnd: (outcome: 'gotHelp' | 'mistake') => void
 }
 
-export function GetHelp({ profile: { plan, phones = [] }, flags, hasTried, busy, onBack, onSigns, onEnd }: Props) {
+export function GetHelp({ profile: { plan, phones = [] }, flags, hasTried, busy, back = 'Back to the checks', onBack, onSigns, onEnd }: Props) {
   const signs = SIGNS.filter((sign) => flags.includes(sign.id))
   const isEmergency = flags.length > 0
   // A sign added in a newer version isn't in our list, so treat it as the most urgent kind.
@@ -57,7 +59,7 @@ export function GetHelp({ profile: { plan, phones = [] }, flags, hasTried, busy,
       ) : (
         <>
           <button type="button" onClick={onSigns}>Check the emergency signs again</button>
-          <button type="button" className="main" onClick={onBack}>Back to the checks</button>
+          <button type="button" className="main" onClick={onBack}>{back}</button>
         </>
       )}
     </Screen>

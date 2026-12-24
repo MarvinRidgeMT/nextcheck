@@ -112,15 +112,16 @@ test('a change is flagged, becomes the question, and is followed up after 7 days
   expect((await savedEvents(page)).at(-1)).toMatchObject({ type: 'questionAnswered', data: { answer: 'no' } })
 })
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`the doctor page prints on one Letter page, even with far too much on it (${colorScheme})`, async ({ page, context }) => {
+const records = { full, 'full, with the longest question': fullWithLongQuestion, 'full, in wide letters': fullInWideLetters }
+for (const [name, events] of Object.entries(records)) for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the doctor page prints on one Letter page, even when ${name} (${colorScheme})`, async ({ page, context }) => {
     await context.clock.install({ time: EVENING })
     await page.emulateMedia({ colorScheme })
     await page.goto('/')
-    await seed(page, overfull())
+    await seed(page, events())
     await page.reload()
     await button(page, 'Page for the doctor').click()
-    await expect(page.getByText('And 8 earlier ones.')).toBeVisible()
+    await expect(page.getByText('And 9 earlier ones.')).toBeVisible()
     const pages = async () =>
       (await page.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type\s*\/Page(?!s)/g)?.length
     expect(await pages()).toBe(1)
@@ -136,30 +137,133 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+const CAUSES = ['ear', 'teeth', 'constipation', 'reflux', 'injury', 'fever', 'urinary', 'hunger', 'toilet', 'tired', 'wants', 'temperature', 'noise']
+
 /** Long answers, every cause, a change in every signal, and 12 long upsets with emergency signs. */
-function overfull() {
-  const long = Array.from({ length: 30 }, (_, i) => `Made-up sign number ${i}, described at some length by somebody`)
+function full(helpful = CAUSES, lastLog = 0, sign = 'Made-up sign, described at some length by somebody') {
+  const long = Array.from({ length: 30 }, (_, i) => `${i} ${sign}`)
   const at = (daysAgo: number) => new Date(EVENING - daysAgo * DAY - 5 * 3_600_000).toISOString().slice(0, 10)
-  const causes = ['ear', 'teeth', 'constipation', 'reflux', 'injury', 'fever', 'urinary', 'hunger', 'toilet', 'tired', 'wants', 'temperature', 'noise']
   const profile = [
     { field: 'name', value: 'Maximiliana Example-Longname the Third of Somewhere' },
     ...['happy', 'upset', 'pain', 'helps'].map((field) => ({ field, value: long })),
-    { field: 'pastCauses', value: causes },
+    { field: 'pastCauses', value: CAUSES },
     { field: 'usual', value: { date: at(30), ate: true, drank: true, stool: true, sleepHours: 10 } },
   ].map((data) => ({ type: 'profileSet', data, at: EVENING - 20 * DAY }))
-  const days = [3, 2, 1, 0].flatMap((daysAgo) => Object.entries({ ate: false, drank: false, stool: false, same: false, sleepHours: 2 })
+  const days = [3, 2, 1, 0].map((daysAgo) => daysAgo + lastLog).flatMap((daysAgo) => Object.entries({ ate: false, drank: false, stool: false, same: false, sleepHours: 2 })
     .map(([signal, value]) => ({ type: 'dailyLogged', data: { date: at(daysAgo), signal, value }, at: EVENING - daysAgo * DAY - 1000 })))
   const upsets = Array.from({ length: 12 }, (_, i) => {
     const episodeId = `00000000-0000-4000-8000-0000000000${10 + i}`
     const start = EVENING - (i + 1) * DAY
     return [
-      { type: 'episodeStarted', data: { episodeId, facts: {}, painSigns: false } },
+      { type: 'episodeStarted', data: { episodeId, facts: { feverC: 39.6 }, painSigns: true } },
       { type: 'redFlagAnswered', data: { episodeId, flag: 'none' } },
-      ...causes.map((causeId) => ({ type: 'checkResult', data: { episodeId, causeId, result: 'helped' } })),
-      ...causes.map((causeId) => ({ type: 'calmConfirmed', data: { episodeId, causeId, stillCalm: true } })),
-      ...['headInjury', 'allergic', 'dryingOut', 'nearBone'].map((flag) => ({ type: 'redFlagAnswered', data: { episodeId, flag } })),
+      ...CAUSES.map((causeId) => ({ type: 'checkResult', data: { episodeId, causeId, result: helpful.includes(causeId) ? 'helped' : 'didntHelp' } })),
+      ...helpful.map((causeId) => ({ type: 'calmConfirmed', data: { episodeId, causeId, stillCalm: true } })),
+      ...['dryingOut', 'suddenlyCant', 'headInjury', 'allergic', 'nearBone'].map((flag) => ({ type: 'redFlagAnswered', data: { episodeId, flag } })),
       { type: 'episodeEnded', data: { episodeId, reason: 'gotHelp' } },
     ].map((event, minute) => ({ ...event, at: start + minute * 60_000 }))
   }).flat()
   return [...profile, ...days, ...upsets]
 }
+
+test('a daily tap can be taken back, and a new change never moves the buttons', async ({ page }) => {
+  await page.goto('/')
+  const no = tap(page, 'Are they their usual self today?', 'No')
+  await no.scrollIntoViewIfNeeded()
+  const before = await no.boundingBox()
+  await no.click()
+  await expect(page.getByText('Something is different')).toBeAttached()
+  expect((await no.boundingBox())!.y).toBeCloseTo(before!.y, 0)
+  await page.waitForTimeout(600) // a second tap sooner counts as a double tap
+  await no.click()
+  await expect(page.getByText('Something is different')).toHaveCount(0)
+  await expect(page.locator('[aria-pressed=true]')).toHaveCount(0)
+  const sleep = page.getByLabel('How long did they sleep last night?')
+  await sleep.selectOption('6')
+  await sleep.selectOption('')
+  await expect.poll(async () => (await savedEvents(page)).at(-1)?.data).toMatchObject({ signal: 'sleepHours', value: null })
+  await expect(sleep).toHaveValue('')
+})
+
+test('Get help comes back to the form, with everything that was typed', async ({ page }) => {
+  await page.goto('/')
+  await fillIn(page)
+  await button(page, 'Get help').click()
+  await expect(page.getByText('Call Mum first.')).toBeVisible()
+  await button(page, 'Back').click()
+  await expect(page.getByLabel('How do they show pain?')).toHaveValue('Holds her ear\nCurls up')
+  await expect(page.getByLabel('Phone numbers')).toHaveValue('Mum 555-010-0199')
+})
+
+test('an open form shows answers from elsewhere, and keeps them', async ({ page, context }) => {
+  await page.goto('/')
+  await button(page, 'Their normal').click()
+  await button(page, 'Fill this in').click()
+  const other = await context.newPage() // the same record, like another phone that shares it
+  await other.goto('/')
+  await button(other, 'Their normal').click()
+  await button(other, 'Fill this in').click()
+  await button(other, 'Teeth and mouth').click()
+  await other.getByLabel('How do they show pain?').fill('Hums')
+  await button(other, 'Done').click()
+
+  await expect(button(page, 'Teeth and mouth')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('How do they show pain?')).toHaveValue('Hums')
+  await button(page, 'Ears').click()
+  await button(page, 'Done').click()
+  await expect(page.getByText('Teeth and mouth')).toBeVisible()
+  await expect(page.getByText('Ears', { exact: true })).toBeVisible()
+})
+
+test('joining warns that a filled-in interview will be hidden', async ({ page }) => {
+  await page.goto('/')
+  await fillIn(page)
+  await button(page, 'Done').click()
+  await expect(title(page)).toHaveText('What’s normal for Maya')
+  await page.evaluate((hash) => { location.hash = hash }, `join=${crypto.randomUUID()}.${'x'.repeat(43)}.${'x'.repeat(43)}`)
+  await expect(title(page)).toHaveText('Join this shared record?')
+  await expect(page.getByText('This phone already has a record.')).toBeVisible()
+})
+
+/** Only checks that aren't about pain helped, so the question is the long one about a change, and nobody acted last time. */
+function fullWithLongQuestion() {
+  const questions = ['ate', 'drank', 'sleepHours', 'stool', 'same'].flatMap((about) => [
+    { type: 'questionRaised', data: { questionId: about, rule: 3, about, text: 'Asked before' }, at: EVENING - 9 * DAY },
+    { type: 'questionAnswered', data: { questionId: about, answer: 'no' }, at: EVENING - DAY },
+  ])
+  return [...full(['hunger', 'toilet', 'tired', 'wants', 'temperature', 'noise'], 1), ...questions]
+}
+
+/** Made up. Says "makes a loud noise and holds the ear for a long time". */
+function fullInWideLetters() {
+  return full(CAUSES, 1, '大きな声を出して長い間耳を押さえている様子が見られます')
+}
+
+test('looking up a number in another app doesn’t join two numbers together', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'Their normal').click()
+  await button(page, 'Fill this in').click()
+  const phones = page.getByLabel('Phone numbers')
+  await phones.pressSequentially('Mum 555-010-0199\n')
+  // What the browser sends when the app is put away: the box loses focus, but is still the active one.
+  await phones.evaluate((box) => box.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
+  await expect.poll(async () => (await savedEvents(page)).at(-1)?.data.value).toEqual(['Mum 555-010-0199'])
+  await phones.pressSequentially('Dad 555-010-0200')
+  await button(page, 'Done').click()
+  await expect(page.getByRole('link', { name: /^Call / })).toHaveCount(2)
+})
+
+test('Get help on an invitation goes back to the invitation', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'Their normal').click()
+  await button(page, 'Fill this in').click()
+  await button(page, 'Get help').click()
+  await button(page, 'Back').click()
+  await button(page, 'Done').click()
+  await button(page, 'Back').click()
+  await page.evaluate((hash) => { location.hash = hash }, `join=${crypto.randomUUID()}.${'x'.repeat(43)}.${'x'.repeat(43)}`)
+  await expect(title(page)).toHaveText('Join this shared record?')
+  await button(page, 'Get help').click()
+  await button(page, 'Back').click()
+  await expect(title(page)).toHaveText('Join this shared record?')
+})

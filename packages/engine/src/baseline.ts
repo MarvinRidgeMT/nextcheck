@@ -46,7 +46,7 @@ function findChange(signal: Signal, known: Known[], usual: Value | undefined): C
     // Earlier "no stool" days cut off by a missing day belong to the same change, so they aren't normal either.
     const normal = known.slice(0, known.findLastIndex((one, i) => i < known.length - days && one.value === 0) + 1)
     const verdict = days > 0 ? judge(signal, value, normal, usual) : null
-    return verdict ? [{ signal, days, text: describe(signal, value, days, verdict) }] : []
+    return verdict ? [{ signal, days, from: dateOf(known[normal.length]!), about: signal, text: describe(signal, value, days, verdict) }] : []
   }
   // Longest first. A missing day ends the count, but the unusual days before it still aren't what is normal.
   const found = known.flatMap((_, start) => {
@@ -59,8 +59,13 @@ function findChange(signal: Signal, known: Known[], usual: Value | undefined): C
   const change = found.find(one => !(outdated && one.verdict.fromInterview))
   if (!change) return []
   const days = Math.min(change.length, daysInARow(known))
-  return [{ signal, days, text: describe(signal, value, days, change.verdict) }]
+  const from = dateOf(known.at(-change.length)!)
+  const about = signal === 'sleepHours' ? `${signal}:${lessOrMore(value, change.verdict)}` : signal
+  return [{ signal, days, from, about, text: describe(signal, value, days, change.verdict) }]
 }
+
+const dateOf = ({ day }: Known): string => new Date(day * DAY).toISOString().slice(0, 10)
+const lessOrMore = (value: Value, { usually }: Verdict) => ((value as number) < (usually as number) ? 'less' : 'more')
 
 /** Is this value unusual, going by their own days, or by the interview while there are too few of those? */
 function judge(signal: Signal, value: Value, normal: Known[], usual: Value | undefined): Verdict | null {
@@ -84,7 +89,8 @@ function usualFor(signal: Signal, { usual }: Partial<Interview>): Value | undefi
   if (signal === 'same') return true
   // "Yes" means a stool every day, so 0 days since. "No" doesn't say how often, so it stays unknown.
   if (signal === 'stool') return usual?.stool ? 0 : undefined
-  return usual?.[signal]
+  // Not eating every day doesn't mean that a day with food is unusual.
+  return usual?.[signal] || undefined
 }
 
 /** For each known day, how many days in a row up to then were logged as "no stool". A missing day starts the count again. */
@@ -114,11 +120,12 @@ function median(values: number[]): number {
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
-function describe(signal: Signal, value: Value, days: number, { usually, fromInterview }: Verdict): string {
+function describe(signal: Signal, value: Value, days: number, verdict: Verdict): string {
+  const { usually, fromInterview } = verdict
   const what = {
     ate: value ? 'eating' : 'not eating',
     drank: value ? 'drinking' : 'not drinking',
-    sleepHours: `${(value as number) < (usually as number) ? 'less' : 'more'} sleep than usual`,
+    sleepHours: `${lessOrMore(value, verdict)} sleep than usual`,
     stool: 'no stool',
     same: 'not their usual self',
   }[signal]
@@ -126,7 +133,7 @@ function describe(signal: Signal, value: Value, days: number, { usually, fromInt
     `This is different for them: ${what}${days > 1 ? `, ${days} days in a row` : ' today'}.`,
     ...(signal === 'sleepHours' ? [`The last was ${hours(value as number)}.`, `Usually it is about ${round(usually as number)}.`] : []),
     ...(fromInterview && signal !== 'same'
-      ? [`This is compared with the interview, because there are under ${ENOUGH_DAYS} days of logs from before it.`] : []),
+      ? [`This is compared with what the family said is usual, because there are under ${ENOUGH_DAYS} days of logs from before it.`] : []),
   ].join(' ')
 }
 

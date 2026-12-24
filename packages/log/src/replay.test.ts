@@ -271,7 +271,7 @@ it('keeps doctor questions with their newest answer', () => {
     event(2, 1, 'questionAnswered', { questionId: 'q1', answer: 'waiting' }),
     event(3, 2, 'questionAnswered', { questionId: 'q1', answer: 'yes' }, PHONE_B),
   ])
-  expect(state.questions).toEqual([{ id: 'q1', rule: 2, text: 'Could we look at this?', raisedAt: at(0), answer: 'yes' }])
+  expect(state.questions).toEqual([{ id: 'q1', rule: 2, text: 'Could we look at this?', raisedAt: at(0), answer: 'yes', actedAt: at(2) }])
 })
 
 it('puts a slow phone\'s result after the start it saw, not 3 hours before it', () => {
@@ -280,4 +280,56 @@ it('puts a slow phone\'s result after the start it saw, not 3 hours before it', 
   const seen = receive('', started.clock, PHONE_B, slowPhoneNow)
   const fromB = { ...result(2, 0, 'ear', 'didntHelp', PHONE_B), clock: tick(seen, PHONE_B, slowPhoneNow + 1000) }
   expect(replay([fromB, started]).openEpisode?.tried).toEqual([{ cause: 'ear', result: 'didntHelp', at: NINE_AM }])
+})
+
+describe('two answers on Get help in the same episode', () => {
+  const over = (n: number, minute: number, reason: string, seen: number[]) =>
+    event(n, minute, 'episodeEnded', { episodeId: 'ep1', reason, seen: seen.map(uuid) })
+  const signs = [start(1, 0), flag(2, 1, 'choking'), flag(3, 2, 'seizure', PHONE_B)]
+
+  it('a real emergency counts more than a mistake, in either order, and the mistake is remembered', () => {
+    for (const [mistake, real] of [[5, 9], [9, 5]] as const) {
+      const ep = replay([...signs, over(4, mistake, 'mistake', [2]), over(5, real, 'gotHelp', [3])]).episodes[0]!
+      expect(ep.ended).toEqual({ at: at(real), reason: 'gotHelp' })
+      expect(ep.mistakenSigns).toEqual([uuid(2)])
+      expect(openSigns(ep)).toEqual([])
+    }
+  })
+
+  it('a sign that got help is real, even if another phone called that same sign a mistake', () => {
+    for (const [mistake, real] of [[5, 9], [9, 5]] as const) {
+      const ep = replay([...signs, over(4, mistake, 'mistake', [3]), over(5, real, 'gotHelp', [3])]).episodes[0]!
+      expect(ep.ended?.reason).toBe('gotHelp')
+      expect(ep.mistakenSigns ?? []).toEqual([])
+    }
+  })
+
+  it('a mistake keeps how the search really ended, in either order', () => {
+    for (const [mistake, stopped] of [[5, 9], [9, 5]] as const) {
+      const ended = event(5, stopped, 'episodeEnded', { episodeId: 'ep1', reason: 'stopped' })
+      const ep = replay([...signs, over(4, mistake, 'mistake', [2, 3]), ended]).episodes[0]!
+      expect(ep.finished).toEqual({ at: at(stopped), reason: 'stopped' })
+    }
+    // Being closed because it was forgotten says nothing about how it went.
+    const forgotten = event(5, 9, 'episodeEnded', { episodeId: 'ep1', reason: 'leftOpen' })
+    expect(replay([...signs, over(4, 5, 'mistake', [2, 3]), forgotten]).episodes[0]).not.toHaveProperty('finished')
+  })
+
+  it('remembers which phone picked each sign', () => {
+    expect(replay(signs).episodes[0]!.signs!.map((sign) => sign.deviceId)).toEqual([PHONE_A, PHONE_B])
+  })
+})
+
+it('can take back a daily tap, which makes it unknown again and not "no"', () => {
+  const log = (n: number, signal: string, value: unknown) => event(n, n, 'dailyLogged', { date: '2026-12-24', signal, value })
+  expect(replay([log(1, 'ate', false), log(2, 'stool', true), log(3, 'ate', null)]).daily).toStrictEqual([{ date: '2026-12-24', stool: true }])
+  expect(replay([log(1, 'sleepHours', 6), log(2, 'sleepHours', null)]).daily).toEqual([])
+})
+
+it('keeps what a question is about, and since when its answer is being waited for', () => {
+  const raised = event(1, 0, 'questionRaised', { questionId: 'q1', rule: 2, about: 'ear', text: 'Ears?' })
+  const waiting = event(2, 5, 'questionAnswered', { questionId: 'q1', answer: 'waiting' })
+  expect(replay([raised, waiting]).questions).toEqual([
+    { id: 'q1', rule: 2, about: 'ear', text: 'Ears?', raisedAt: at(0), answer: 'waiting', waitingSince: at(5) },
+  ])
 })

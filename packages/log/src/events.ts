@@ -46,9 +46,10 @@ const profileSet = z.discriminatedUnion('field', [
   z.object({ field: z.literal('usual'), value: daily }),
 ])
 
+/** null takes an answer back, so nobody knows again. */
 const dailyLogged = z.discriminatedUnion('signal', [
-  z.object({ date: day, signal: z.enum(['ate', 'drank', 'stool', 'same']), value: z.boolean() }),
-  z.object({ date: day, signal: z.literal('sleepHours'), value: amount }),
+  z.object({ date: day, signal: z.enum(['ate', 'drank', 'stool', 'same']), value: z.boolean().nullable() }),
+  z.object({ date: day, signal: z.literal('sleepHours'), value: amount.nullable() }),
 ])
 
 /** What each known event type must contain (section 5 of the build plan). */
@@ -66,6 +67,7 @@ const DATA = {
   questionRaised: z.object({
     questionId: text,
     rule: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+    about: text.optional(),
     text,
   }),
   questionAnswered: z.object({ questionId: text, answer: z.enum(['yes', 'no', 'waiting']) }),

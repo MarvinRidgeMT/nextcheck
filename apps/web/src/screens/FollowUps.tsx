@@ -11,7 +11,7 @@ export function FollowUps({ items, busy, onAnswer }: Props) {
     <section key={ids[0]} className="option screen-only" aria-label="Did anyone act on this?">
       <h2>Did anyone act on this?</h2>
       <p>{text}</p>
-      <p className="quiet">You asked on {dayText(raisedAt)}.</p>
+      <p className="quiet">Asked on {dayText(raisedAt)}.</p>
       <div className="answers">
         <button type="button" disabled={busy} onClick={() => onAnswer(ids, 'yes')}>Yes</button>
         <button type="button" disabled={busy} onClick={() => onAnswer(ids, 'no')}>No</button>

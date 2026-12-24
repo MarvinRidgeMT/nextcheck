@@ -32,23 +32,25 @@ export function useSave() {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  async function save(write: () => Promise<void>): Promise<void> {
-    if (running.current) return
+  /** Both resolve to false if it wasn't saved. */
+  async function save(write: () => Promise<void>): Promise<boolean> {
+    if (running.current) return false
     running.current = true
     setBusy(true)
     setFailed(false)
     try {
       await write()
+      return true
     } catch (error) {
       console.error(error)
       setFailed(true)
+      return false
     } finally {
       running.current = false
       setBusy(false)
     }
   }
 
-  /** Resolves to false if it couldn't be saved. */
   const queue = useCallback((write: () => Promise<void>): Promise<boolean> => {
     const turn = line.current.then(async () => {
       try {

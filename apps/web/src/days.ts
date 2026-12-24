@@ -1,5 +1,6 @@
 import { changes, type Change, type Daily } from 'engine'
 import type { State } from 'log'
+import { shortName } from './profile'
 
 const DAY = 86_400_000
 /** Our guess. After this many days without a tap, nobody knows if a change is still going on. */
@@ -31,7 +32,10 @@ export function changesNow({ daily, profile }: Pick<State, 'daily' | 'profile'>,
     const isToday = last.date >= today // another phone can already be on tomorrow's date
     return changes(daily, last, profile)
       .filter((change) => change.signal === signal && (isToday || change.days > 1)) // one day's text says "today"
-      .map((change) => ({ ...change, text: withName(change.text, profile.name) + (isToday ? '' : ` Last logged ${dayText(last.date)}.`) }))
+      .map((change) => ({
+        ...change,
+        text: withName(change.text, shortName(profile)) + (isToday ? '' : ` Last logged ${dayText(last.date)}.`),
+      }))
   })
 }
 

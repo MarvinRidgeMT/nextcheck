@@ -11,7 +11,7 @@ const ask = (findings: Partial<Findings>, patterns: Pattern[] = []) => pickQuest
 const twice = (cause: CauseId, first = 20, second = 2) => [first, second].map((days) => ({ cause, at: ago(days) }))
 
 const pattern: Pattern = { suspect: 'milk', episodes: 14, chance: 0.02, text: 'Upsets came more often after milk.' }
-const change = (days: number, signal: Change['signal'] = 'ate'): Change => ({ signal, days, text: `This is different for them: ${signal}, ${days}.` })
+const change = (days: number, signal: Change['signal'] = 'ate'): Change => ({ signal, days, about: signal, from: '2026-12-01', text: `This is different for them: ${signal}, ${days}.` })
 const noCause = [ago(1), ago(5), ago(9)]
 
 describe('each rule on its own', () => {
@@ -97,4 +97,13 @@ it('never diagnoses, names a medicine or a dose, or says nothing is wrong', () =
     expect(text).toBeTruthy()
     expect(text).not.toMatch(banned)
   }
+})
+
+it('says what it is about, so the same question can be recognised later', () => {
+  expect(ask({ confirmed: twice('ear') })?.about).toBe('ear')
+  expect(ask({ changes: [change(3, 'stool')] })?.about).toBe('stool')
+})
+
+it('does not claim that calming down proves a cause', () => {
+  expect(ask({ confirmed: twice('ear') })?.text).not.toMatch(/keep coming back|because/)
 })

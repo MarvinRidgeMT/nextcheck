@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
 import { CATALOG, CAUSES, type Facts, type Tried } from 'engine'
 import { describe, expect, it } from 'vitest'
-import { CLAIM_LASTS, openSearch, viewOf, type Offer } from './search'
+import { CLAIM_LASTS, openSearch, signsMeant, viewOf, type Offer } from './search'
 import { episode, later, MINUTE, OTHER_PHONE, START, THIS_PHONE } from './testing'
 
 const LOUD: Facts = { loud: true }
@@ -215,7 +215,7 @@ describe('two phones that each started an episode while offline', () => {
   })
 
   const flagged = {
-    ...mine, redFlags: ['choking', 'breathing'], signs: [{ id: 's1', flag: 'choking' }, { id: 's2', flag: 'breathing' }],
+    ...mine, redFlags: ['choking', 'breathing'], signs: [{ id: 's1', flag: 'choking', deviceId: THIS_PHONE }, { id: 's2', flag: 'breathing', deviceId: OTHER_PHONE }],
   }
 
   it.each(['calm', 'mistake'])('stay open after "%s" while a sign nobody has answered is left', (reason) => {
@@ -231,5 +231,25 @@ describe('two phones that each started an episode while offline', () => {
   it('leave out episodes that have ended', () => {
     expect(openSearch([{ ...mine, ended: { at: later(5), reason: 'calm' } }, theirs])?.parts).toEqual([theirs])
     expect(openSearch([{ ...mine, ended: { at: later(5), reason: 'calm' } }])).toBeNull()
+  })
+})
+
+describe('answering the emergency signs', () => {
+  const sign = (id: string, deviceId: string) => ({ id, flag: 'choking', deviceId })
+  const both = [episode({ signs: [sign('mine', THIS_PHONE), sign('theirs', OTHER_PHONE)] })]
+
+  it('"I picked that by mistake" is only about the ones picked on this phone', () => {
+    expect(signsMeant(both, 'mistake', THIS_PHONE)).toEqual(['mine'])
+    // Each phone can also have started its own episode.
+    const apart = [episode({ signs: [sign('mine', THIS_PHONE)] }), episode({ id: 'b', signs: [sign('theirs', OTHER_PHONE)] })]
+    expect(signsMeant(apart, 'mistake', THIS_PHONE)).toEqual(['mine'])
+  })
+
+  it('covers the others once none of this phone’s are left, so nobody gets stuck', () => {
+    expect(signsMeant([{ ...both[0]!, answeredSigns: ['mine'] }], 'mistake', THIS_PHONE)).toEqual(['theirs'])
+  })
+
+  it('"They have help now" is about all of them', () => {
+    expect(signsMeant(both, 'gotHelp', THIS_PHONE)).toEqual(['mine', 'theirs'])
   })
 })

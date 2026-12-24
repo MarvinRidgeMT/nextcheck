@@ -34,15 +34,15 @@ export function pickQuestion(findings: Findings, patterns: readonly Pattern[], n
   const isRecent = (at: number) => now - at <= RECENT_DAYS * DAY
 
   const pattern = patterns[0]
-  if (pattern) return { rule: 1, text: `${pattern.text} Could this be part of what upsets them?` }
+  if (pattern) return { rule: 1, about: pattern.suspect, text: `${pattern.text} Could this be part of what upsets them?` }
 
   const pain = mostConfirmedPain(findings.confirmed.filter(({ at }) => isRecent(at)))
   if (pain) {
-    return { rule: 2, text: `${pain.times} times in the last ${RECENT_DAYS} days, they calmed down after a check about ${ABOUT[pain.cause]}. Why does it keep coming back?` }
+    return { rule: 2, about: pain.cause, text: `${pain.times} times in the last ${RECENT_DAYS} days, they calmed down after a check about ${ABOUT[pain.cause]}. Could you look into this?` }
   }
 
   const change = findings.changes.filter(({ days }) => days >= CHANGE_DAYS).toSorted((a, b) => b.days - a.days)[0]
-  if (change) return { rule: 3, text: `${change.text} What could be behind this change?` }
+  if (change) return { rule: 3, about: change.about, text: `${change.text} What could be behind this change?` }
 
   const noCause = findings.noCauseFoundAt.filter(isRecent).length
   if (noCause >= NO_CAUSE_TIMES) {

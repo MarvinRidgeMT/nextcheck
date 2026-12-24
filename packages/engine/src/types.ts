@@ -38,9 +38,23 @@ export interface Interview {
   phones: string[]
 }
 
-export interface Change { signal: keyof Daily; days: number; text: string }
+export interface Change {
+  signal: keyof Daily
+  /** Days in a row, up to the last one. A day nobody logged starts this count again. */
+  days: number
+  /** The first day of it. A day nobody logged doesn't change this. */
+  from: string
+  /** The signal, and for sleep also which way: less sleep and more sleep are different things to ask about. */
+  about: string
+  text: string
+}
 export interface Pattern { suspect: string; episodes: number; chance: number; text: string }
-export interface Question { rule: 1 | 2 | 3 | 4; text: string }
+export interface Question {
+  rule: 1 | 2 | 3 | 4
+  /** The cause (rule 2), the change's `about` (rule 3) or the suspect (rule 1). Rule 4 is about no cause at all, so it has none. */
+  about?: string
+  text: string
+}
 
 export type Result = 'helped' | 'didntHelp' | 'couldntTry'
 

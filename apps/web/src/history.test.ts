@@ -2,7 +2,7 @@ import { DEFAULT_PRIOR, type Result, type Tried } from 'engine'
 import type { EpisodeRecord } from 'log'
 import { describe, expect, it } from 'vitest'
 import { confirmedIn, knownBefore, noCauseFoundAt, upsetsIn } from './history'
-import { DAY, episode, later, START, stateWith } from './testing'
+import { DAY, episode, later, OTHER_PHONE, START, stateWith, THIS_PHONE } from './testing'
 
 const tried = (cause: Tried['cause'], minute: number, result: Result = 'didntHelp', stillCalm?: boolean): Tried =>
   ({ cause, result, at: later(minute), ...(stillCalm !== undefined && { stillCalm }) })
@@ -32,6 +32,54 @@ describe('upsets', () => {
     const after = over('b', 11, 40, 'stopped', { tried: [tried('teeth', 20)] })
     expect(upsetsIn([before, after])).toHaveLength(1)
     expect(upsetsIn([over('c', 0, 1, 'mistake')])).toEqual([])
+  })
+
+  it('do not stay joined for good after one mistake', () => {
+    const ears = (id: string, from: number) => over(id, from, from + 20, 'calm', { tried: [tried('ear', from + 5, 'helped', true)] })
+    const mistake = over('m', 0, 1, 'mistake', { tried: [tried('teeth', 0)] })
+    const [first, second, ...others] = upsetsIn([mistake, ears('a', 2), ears('b', 60)])
+    expect(others).toEqual([])
+    expect(first!.tried).toHaveLength(2)
+    expect(second!.startedAt).toBe(later(60))
+    // Nothing was tried in this one, so it can't move the start of a later upset.
+    expect(upsetsIn([over('m', 0, 1, 'mistake'), ears('a', 110)])[0]!.startedAt).toBe(later(110))
+  })
+
+  it('leave out signs picked by mistake, even when another sign was real', () => {
+    const [upset] = upsetsIn([over('a', 0, 9, 'gotHelp', {
+      redFlags: ['choking', 'seizure'], signs: [{ id: '1', flag: 'choking', deviceId: THIS_PHONE }, { id: '2', flag: 'seizure', deviceId: OTHER_PHONE }],
+      answeredSigns: ['1', '2'], mistakenSigns: ['1'],
+    })])
+    expect(upset!.signs).toEqual(['seizure'])
+  })
+
+  it('end when somebody ended them, not when a forgotten copy was closed days later', () => {
+    const stopped = over('a', 0, 10, 'stopped', { tried: [tried('ear', 5)] })
+    expect(noCauseFoundAt(upsetsIn([stopped, over('b', 1, 17_000, 'leftOpen')]))).toEqual([later(10)])
+  })
+
+  it('end the way the search ended, not with a sign picked by mistake', () => {
+    const wrong = (id: string, from: number, reason: string, helped: boolean) => over(id, from, from + 50, 'mistake', {
+      finished: { at: later(from + 16), reason }, tried: [helped ? tried('ear', from + 5, 'helped', true) : tried('ear', from + 5)],
+    })
+    const stopped = upsetsIn([wrong('a', 0, 'stopped', false)])
+    expect(stopped[0]).toMatchObject({ outcome: 'noCause', wasStopped: true, endedAt: later(16) })
+    const calm = over('b', 60, 76, 'calm', { tried: [tried('ear', 65, 'helped', true)] })
+    expect(confirmedIn(upsetsIn([wrong('a', 0, 'calm', true), calm]))).toHaveLength(2)
+  })
+
+  it('are not joined to a later one by a copy that was closed days later', () => {
+    const ears = (id: string, from: number) => over(id, from, from + 16, 'calm', { tried: [tried('ear', from + 5, 'helped', true)] })
+    expect(upsetsIn([ears('a', 0), over('copy', 1, 5000, 'leftOpen'), ears('b', 60)])).toHaveLength(2)
+    // With nothing else to say when it ended, a search that began meanwhile is the same upset.
+    expect(upsetsIn([over('a', 0, 5000, 'leftOpen', { tried: [tried('teeth', 5)] }), ears('b', 30)])).toHaveLength(1)
+  })
+
+  it('keep the newest temperature, and if their signs of pain were showing', () => {
+    const [upset] = upsetsIn([
+      over('a', 0, 30, 'calm', { facts: { feverC: 38 }, painSigns: true }), over('b', 1, 30, 'calm', { facts: { feverC: 39.6 } }),
+    ])
+    expect(upset).toMatchObject({ feverC: 39.6, painSigns: true })
   })
 
   it('say how each one went, and never guess', () => {

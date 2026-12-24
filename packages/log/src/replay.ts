@@ -2,8 +2,8 @@ import { timeOf } from './clock'
 import type { Claim, Daily, Episode, Question, Tried } from './engineTypes'
 import { readKnown, type Event, type EventData, type KnownEvent, type Profile } from './events'
 
-/** One time an emergency sign was picked. `id` is the event's. */
-export interface Sign { id: string; flag: string }
+/** One time an emergency sign was picked. `id` is the event's, `deviceId` the phone's. */
+export interface Sign { id: string; flag: string; deviceId: string }
 
 /** The engine's Episode, plus what the screens and the doctor page need. */
 export interface EpisodeRecord extends Episode {
@@ -13,15 +13,23 @@ export interface EpisodeRecord extends Episode {
   /** Which phone is doing each check, so a reopened app can return to its own. */
   claims: (Claim & { deviceId: string })[]
   ended?: { at: number; reason: string }
+  /** How the search itself ended, even if a Get help ending replaced that in `ended`. */
+  finished?: { at: number; reason: string }
   /** Each time a sign was picked, and which of those somebody answered on Get help. Use `openSigns`. */
   signs?: Sign[]
   answeredSigns?: string[]
+  /** The answered ones that were picked by mistake, and that nobody got help for. */
+  mistakenSigns?: string[]
 }
 
 export interface QuestionRecord extends Question {
   id: string
   raisedAt: number
   answer?: EventData<'questionAnswered'>['answer']
+  /** When "still waiting" was picked last. Only while that is the answer. */
+  waitingSince?: number
+  /** When somebody said it was acted on. */
+  actedAt?: number
 }
 
 export interface State {
@@ -76,7 +84,8 @@ function apply(state: State, event: KnownEvent): State | null {
       return { ...state, questions: raiseQuestion(state.questions, event.data, at) }
     case 'questionAnswered': {
       const { questionId, answer } = event.data
-      const questions = updateById(state.questions, questionId, (question) => ({ ...question, answer }))
+      const questions = updateById(state.questions, questionId, ({ waitingSince: _, actedAt: __, ...question }) =>
+        ({ ...question, answer, ...(answer === 'waiting' && { waitingSince: at }), ...(answer === 'yes' && { actedAt: at }) }))
       return questions && { ...state, questions }
     }
     default: {
@@ -96,7 +105,7 @@ function applyToEpisode(episode: EpisodeRecord, event: EpisodeEvent, at: number)
       return {
         ...episode,
         redFlags: addRedFlag(episode.redFlags ?? [], event.data.flag),
-        ...(event.data.flag !== 'none' && { signs: [...(episode.signs ?? []), { id: event.id, flag: event.data.flag }] }),
+        ...(event.data.flag !== 'none' && { signs: [...(episode.signs ?? []), { id: event.id, flag: event.data.flag, deviceId: event.deviceId }] }),
       }
     case 'checkClaimed': {
       const { causeId: cause, until } = event.data
@@ -122,14 +131,29 @@ export function openSigns({ signs = [], answeredSigns = [] }: EpisodeRecord): Si
   return signs.filter((sign) => !answeredSigns.includes(sign.id))
 }
 
-/** The first ending counts, except that one from Get help replaces one from anywhere else. */
+/**
+ * The first ending counts, except that one from Get help replaces one from anywhere else.
+ * There, getting help counts more than a mistake: for the ending, and for a sign that two phones answered differently.
+ */
 function endEpisode(episode: EpisodeRecord, { reason, seen }: EventData<'episodeEnded'>, at: number): EpisodeRecord {
   const isFromHelp = FROM_GET_HELP.includes(reason)
-  const replaces = isFromHelp && !FROM_GET_HELP.includes(episode.ended?.reason ?? '')
+  const before = episode.ended?.reason ?? ''
+  const replaces = isFromHelp && (!FROM_GET_HELP.includes(before) || (reason === 'gotHelp' && before === 'mistake'))
   const ended = episode.ended && !replaces ? episode.ended : { at, reason }
-  if (!isFromHelp) return { ...episode, ended }
+  if (!isFromHelp) {
+    const finished = episode.finished ?? (reason === 'leftOpen' ? undefined : { at, reason })
+    return { ...episode, ended, ...(finished && { finished }) }
+  }
   const covered = seen ?? (episode.signs ?? []).map((sign) => sign.id)
-  return { ...episode, ended, answeredSigns: [...(episode.answeredSigns ?? []), ...covered] }
+  const { answeredSigns = [], mistakenSigns = [], ...rest } = episode
+  const mistaken = reason === 'mistake'
+    ? [...mistakenSigns, ...covered.filter((id) => !answeredSigns.includes(id))]
+    : mistakenSigns.filter((id) => !seen?.includes(id)) // without `seen`, nobody knows which ones were real
+  return {
+    ...rest, ended,
+    answeredSigns: [...answeredSigns, ...covered],
+    ...(mistaken.length > 0 && { mistakenSigns: mistaken }),
+  }
 }
 
 /** A flag stays once raised. Another phone answering "none" must not hide it. */
@@ -157,16 +181,18 @@ function startEpisode(
 }
 
 function raiseQuestion(
-  questions: QuestionRecord[], { questionId, rule, text }: EventData<'questionRaised'>, at: number,
+  questions: QuestionRecord[], { questionId, rule, about, text }: EventData<'questionRaised'>, at: number,
 ): QuestionRecord[] {
   if (questions.some((question) => question.id === questionId)) return questions
-  return [...questions, { id: questionId, rule, text, raisedAt: at }]
+  return [...questions, { id: questionId, rule, ...(about && { about }), text, raisedAt: at }]
 }
 
 function logDay(days: Daily[], { date, signal, value }: EventData<'dailyLogged'>): Daily[] {
-  const today = days.find((day) => day.date === date) ?? { date }
+  const { [signal]: _, ...rest } = days.find((day) => day.date === date) ?? { date }
   const others = days.filter((day) => day.date !== date)
-  return [...others, { ...today, [signal]: value }].sort((a, b) => compare(a.date, b.date))
+  const today = value === null ? rest : { ...rest, [signal]: value }
+  if (Object.keys(today).length === 1) return others // only the date is left: nobody knows anything about this day
+  return [...others, today as Daily].sort((a, b) => compare(a.date, b.date))
 }
 
 function updateById<T extends { id: string }>(items: T[], id: string, update: (item: T) => T): T[] | null {

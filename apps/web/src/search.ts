@@ -104,6 +104,16 @@ export function openSearch(episodes: EpisodeRecord[]): Search | null {
   }
 }
 
+/**
+ * The ids of the signs that an answer on Get help is about. "I picked that by mistake" is only about the ones picked
+ * on this phone, so it can't cancel somebody else's emergency. If none of those are left, it is about the rest.
+ */
+export function signsMeant(parts: EpisodeRecord[], reason: string, deviceId: string): string[] {
+  const open = parts.flatMap(openSigns)
+  const own = open.filter((sign) => sign.deviceId === deviceId)
+  return (reason === 'mistake' && own.length > 0 ? own : open).map((sign) => sign.id)
+}
+
 const isWaiting = (t: Tried): boolean => t.result === 'helped' && t.stillCalm === undefined
 /** Checks that helped, where nobody has said yet if they are still calm. */
 export const waitingCauses = (ep: Episode): CauseId[] => [...new Set(ep.tried.filter(isWaiting).map((t) => t.cause))]
@@ -125,7 +135,7 @@ function optionsFrom({ check, runnerUp, reasons, sureness }: Decision, ep: Episo
   return [option(check, reasons), option(runnerUp, decide(withoutFirst, now, known).reasons)]
 }
 
-/** The check as it looked when it was started: the same reasons and sureness, from what was known then. */
+/** The check as it looked when it was started: the same reasons and sureness, from what had been tried then. */
 function asOffered(ep: Episode, cause: CauseId, startedAt: number, known: Known): Option & { sureness: Sureness } {
   const then: Episode = { ...ep, tried: ep.tried.filter((t) => t.at <= startedAt) }
   const decision = decide(then, startedAt, known)

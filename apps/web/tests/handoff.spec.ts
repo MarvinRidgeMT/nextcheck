@@ -65,6 +65,14 @@ test('a second phone joins by link, sees what was tried and gets a different che
   await button(b, 'Didn’t help').click()
   await expect(tried(a)).toContainText(other, { timeout: 10_000 })
   await expect(title(a)).toHaveText(doing)
+
+  // Someone who takes over can read what is normal for this person, filled in on the other phone.
+  await button(a, 'Their normal').click()
+  await button(a, 'Fill this in').click()
+  await a.getByLabel('How do they show pain?').fill('Holds her ear')
+  await button(a, 'Done').click()
+  await button(b, 'Their normal').click()
+  await expect(b.getByText('Holds her ear')).toBeVisible({ timeout: 10_000 })
 })
 
 test('two phones that were both offline end up the same', async ({ a, b }) => {
@@ -221,6 +229,21 @@ test('two searches started offline become one, and an emergency sign shows on bo
   await a.reload()
   await expect(button(a, 'Something’s wrong')).toBeVisible()
   await expect(button(b, 'Something’s wrong')).toBeVisible()
+
+  // Both signs are on both screens before phone A takes its own one back.
+  await goOffline(true)
+  for (const [i, phone] of phones.entries()) {
+    await button(phone, 'Something’s wrong').click()
+    await phone.locator('.signs button').nth(i).click()
+    await expect(button(phone, 'They have help now')).toBeVisible()
+  }
+  await goOffline(false)
+  await same()
+  await button(a, 'I picked that by mistake').click()
+  await expect.poll(async () => (await savedEvents(b)).at(-1)?.data.reason, { timeout: 10_000 }).toBe('mistake')
+  for (const phone of phones) await expect(button(phone, 'They have help now')).toBeVisible()
+  await button(b, 'They have help now').click()
+  for (const phone of phones) await expect(button(phone, 'They have help now')).toHaveCount(0, { timeout: 10_000 })
 })
 
 test('joining keeps Get help open, loses nothing unsent, and keeps facts typed in meanwhile', async ({ a, b }) => {
@@ -343,3 +366,23 @@ function saveAsFirstVersion(page: Page): Promise<void> {
     opening.onsuccess = () => { opening.result.close(); resolve() }
   }), NAME)
 }
+
+test('what is being typed is kept when sharing starts meanwhile', async ({ a }) => {
+  await a.route('**/circles', async (route) => {
+    await new Promise((done) => setTimeout(done, 2500))
+    await route.continue()
+  })
+  await a.goto('/')
+  await button(a, 'Add another phone').click()
+  await button(a, 'Done').click()
+  await button(a, 'Their normal').click()
+  await button(a, 'Fill this in').click()
+  const pain = a.getByLabel('How do they show pain?')
+  const shared = a.waitForResponse('**/circles')
+  await pain.pressSequentially('Holds her ear and rocks')
+  await shared
+  await a.waitForTimeout(500) // for the record to move
+  await expect(pain).toHaveValue('Holds her ear and rocks')
+  await button(a, 'Done').click()
+  await expect(a.getByText('Holds her ear and rocks')).toBeVisible()
+})

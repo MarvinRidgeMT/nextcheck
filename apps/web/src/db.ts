@@ -10,7 +10,11 @@ import { syncSoon } from './sync'
  * `hasMissed` = at least one of them could not be read.
  */
 export interface Shared { token: string; secret: string; seen: number; hasMissed?: boolean }
-interface Settings { key: 'me'; deviceId: string; circleId: string; clockOffset: number; shared?: Shared }
+interface Settings {
+  key: 'me'; deviceId: string; circleId: string; clockOffset: number; shared?: Shared
+  /** What `circleId` was before this phone shared its own record. Not set after joining somebody else's. */
+  sharedFrom?: string
+}
 export type Membership = Pick<Settings, 'deviceId' | 'circleId'> & { shared: Shared }
 
 const db = new Dexie('nextcheck') as Dexie & {
@@ -94,8 +98,12 @@ export function useCircle(): State {
   return useSyncExternalStore(subscribe, () => state)
 }
 
+/** The newest record. Screens use `useCircle`; this is for a save that has waited its turn. */
+export const currentState = (): State => state
 export const thisDevice = (): string => me.deviceId
 export const thisCircle = (): string => me.circleId
+/** Whether that id is the record on the screen. Sharing a record gives it a new id, but it is still about the same person. */
+export const isThisRecord = (circleId: string): boolean => circleId === me.circleId || circleId === me.sharedFrom
 export const isSharing = (): boolean => me.shared !== undefined
 
 /** Use this instead of Date.now(): it keeps moving forward even if the phone's clock is put back. */
@@ -145,7 +153,7 @@ export async function shareRecord({ deviceId, circleId, shared }: Membership): P
     if (saved.shared) return // another tab got there first
     const own = await db.log.where('circleId').equals(saved.circleId).toArray()
     await db.log.bulkPut(own.map((event) => ({ ...event, circleId, deviceId })))
-    await db.phone.update('me', { circleId, deviceId, shared })
+    await db.phone.update('me', { circleId, deviceId, shared, sharedFrom: saved.circleId })
   })
   show(await load())
 }
@@ -153,7 +161,7 @@ export async function shareRecord({ deviceId, circleId, shared }: Membership): P
 /** Switches to someone else's record. This phone's own events stay saved, and are never sent. */
 export async function joinRecord({ deviceId, circleId, shared }: Membership): Promise<void> {
   await db.transaction('rw', db.phone, db.unsent, async () => {
-    await db.phone.update('me', { circleId, deviceId, shared })
+    await db.phone.update('me', { circleId, deviceId, shared, sharedFrom: undefined })
     await db.unsent.clear()
   })
   show(await load())

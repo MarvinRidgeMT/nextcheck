@@ -1,46 +1,65 @@
 import { CAUSES, type CauseId } from 'engine'
 import type { State } from 'log'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState, type FocusEvent, type RefObject } from 'react'
 import { dayOf } from '../days'
-import { appendAll, now } from '../db'
-import { changedFields, draftOf, type Draft } from '../profile'
+import { appendAll, currentState, isThisRecord, now, thisCircle } from '../db'
+import { changedFields, draftOf, LONGEST_NAME, NO_EDITS, settle, type Draft, type Edits } from '../profile'
 import { CHECKS } from '../words'
 import { HOURS_SLEPT, Pick, YES_NO } from './Pick'
 import { Screen } from './Screen'
 
+/** What was typed and isn't in the record yet, and whose record it is for. */
+export interface Form { circleId: string; edits: Edits }
+
 interface Props {
   profile: State['profile']
+  form: RefObject<Form>
   /** Resolves to false if it couldn't be saved. */
   queue: (write: () => Promise<void>) => Promise<boolean>
   onDone: () => void
   onGetHelp: () => void
 }
 
-/** The interview. Saves each answer as you go, so nothing is lost if the phone is put away halfway. */
-export function EditNormal({ profile, queue, onDone, onGetHelp }: Props) {
-  const [draft, setDraft] = useState(() => draftOf(profile))
-  const latest = useRef({ draft, saved: draft, profile })
-  latest.current.profile = profile
+/**
+ * The interview. Saves each answer as you go, so nothing is lost if the phone is put away halfway.
+ * Only what is being typed is kept here. The rest is the record itself, so answers from other phones show up.
+ */
+export function EditNormal({ profile, form, queue, onDone, onGetHelp }: Props) {
+  const [typing, setTyping] = useState(form.current)
+  // What was typed about someone else, before this phone joined another record, doesn't belong here.
+  const edits = isThisRecord(typing.circleId) ? typing.edits : NO_EDITS
+  const draft: Draft = { ...draftOf(profile), ...edits.typed }
 
-  const saveDraft = useCallback(() => queue(async () => {
-    const { draft: typed, saved, profile: current } = latest.current
-    const events = changedFields(typed, saved, current, dayOf(now()))
+  const change = useCallback((next: Edits) => {
+    form.current = { circleId: thisCircle(), edits: next }
+    setTyping(form.current)
+  }, [form])
+
+  const saveDraft = useCallback((isFinished = true) => queue(async () => {
+    const { circleId, edits: { typed, base } } = form.current
+    if (!isThisRecord(circleId)) return
+    const current = currentState().profile
+    const record = draftOf(current)
+    const events = changedFields({ ...record, ...typed }, { ...record, ...base }, current, dayOf(now()))
     if (events.length > 0) await appendAll(events)
-    latest.current.saved = typed
-  }), [queue])
+    change(settle(form.current.edits, typed, isFinished))
+  }), [form, queue, change])
 
   function type(field: keyof Draft, value: Draft[keyof Draft]) {
-    latest.current.draft = { ...latest.current.draft, [field]: value }
-    setDraft(latest.current.draft)
+    const { typed, base } = edits
+    change({ typed: { ...typed, [field]: value }, base: field in base ? base : { ...base, [field]: draft[field] } })
   }
   function pick(field: keyof Draft, value: Draft[keyof Draft]) {
     type(field, value)
     void saveDraft()
   }
 
+  /** Putting the app away sends this too, but then the box is still the active one and they may go on typing. */
+  const leave = (event: FocusEvent) => { void saveDraft(document.activeElement !== event.currentTarget) }
+
   // Also when the app is put away, or an emergency on another phone takes over the screen.
   useEffect(() => {
-    const onHide = () => { void saveDraft() }
+    const onHide = () => { void saveDraft(false) }
     document.addEventListener('visibilitychange', onHide)
     return () => {
       document.removeEventListener('visibilitychange', onHide)
@@ -54,7 +73,7 @@ export function EditNormal({ profile, queue, onDone, onGetHelp }: Props) {
       <span className="quiet">{hint}</span>
       <textarea
         rows={3} value={draft[field]}
-        onChange={(event) => type(field, event.target.value)} onBlur={() => { void saveDraft() }}
+        onChange={(event) => type(field, event.target.value)} onBlur={leave}
       />
     </label>
   )
@@ -72,8 +91,8 @@ export function EditNormal({ profile, queue, onDone, onGetHelp }: Props) {
       <label className="field">
         First name or nickname
         <input
-          type="text" autoComplete="off" value={draft.name}
-          onChange={(event) => type('name', event.target.value)} onBlur={() => { void saveDraft() }}
+          type="text" autoComplete="off" maxLength={LONGEST_NAME} value={draft.name}
+          onChange={(event) => type('name', event.target.value)} onBlur={leave}
         />
       </label>
       {area('pain', 'How do they show pain?', 'What you see or hear. One thing per line.')}
@@ -81,7 +100,7 @@ export function EditNormal({ profile, queue, onDone, onGetHelp }: Props) {
       {area('happy', 'How do they show they’re happy?', 'One thing per line.')}
       {area('helps', 'What helps?', 'Things to do, say or offer. Leave out medicines. One thing per line.')}
       <section role="group" aria-labelledby="trouble">
-        <h2 id="trouble">What has caused trouble before?</h2>
+        <h2 id="trouble">What may have caused trouble before?</h2>
         {CAUSES.map((cause) => {
           const isOn = draft.pastCauses.includes(cause)
           return (

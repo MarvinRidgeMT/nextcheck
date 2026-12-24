@@ -41,3 +41,8 @@ describe('changes', () => {
     expect(find([], 24)).toEqual([])
   })
 })
+
+it('shortens a very long name, so it can’t push out what changed', () => {
+  const [change] = find([{ date: dec(24), ate: false }], 24, 'M'.repeat(200))
+  expect(change!.text.indexOf('not eating')).toBeLessThan(80)
+})

@@ -110,7 +110,7 @@ describe('missing days', () => {
   it('do not count towards the 7 days', () => {
     // 10 days logged, but sleep on only 3 of them.
     const days = [...times(7, { ate: true }), ...times(3, { ate: true, sleepHours: 4 }), { sleepHours: 4 }]
-    expect(lastDay(days, usual)).toMatchObject([{ signal: 'sleepHours', text: expect.stringContaining('interview') }])
+    expect(lastDay(days, usual)).toMatchObject([{ signal: 'sleepHours', text: expect.stringContaining('what the family said is usual') }])
   })
 })
 
@@ -118,7 +118,7 @@ describe('under 7 days of logs', () => {
   it('compares with the interview, and says so', () => {
     const found = lastDay([...times(3, { ate: true }), { ate: false, sleepHours: 4 }], usual)
     expect(found.map((change) => change.signal)).toEqual(['ate', 'sleepHours'])
-    for (const { text } of found) expect(text).toContain('interview')
+    for (const { text } of found) expect(text).toContain('what the family said is usual')
   })
 
   it('stops using the interview once there are 7 days from before the change', () => {
@@ -126,13 +126,13 @@ describe('under 7 days of logs', () => {
     const week = [false, true, false, true, false, false, true].map((ate) => ({ ate }))
     expect(lastDay([...week, { ate: false }], usual)).toEqual([])
     const [change] = lastDay([...times(7, { ate: true }), { ate: false }], usual)
-    expect(change!.text).not.toContain('interview')
+    expect(change!.text).not.toContain('what the family said is usual')
   })
 
   it('does not drop a change just because it has lasted into the second week', () => {
     for (const daysWithout of [2, 3, 4, 8]) {
       expect(lastDay([...times(4, { ate: true }), ...times(daysWithout, { ate: false })], usual))
-        .toMatchObject([{ signal: 'ate', days: daysWithout, text: expect.stringContaining('interview') }])
+        .toMatchObject([{ signal: 'ate', days: daysWithout, text: expect.stringContaining('what the family said is usual') }])
     }
   })
 
@@ -178,4 +178,25 @@ it('says it is different for them, in plain words', () => {
     'This is different for them: not their usual self, 3 days in a row.',
   ])
   expect(lastDay([...times(8, { ate: true }), { ate: false }])[0]!.text).toBe('This is different for them: not eating today.')
+})
+
+it('does not flag eating or drinking when the family said it is not every day', () => {
+  const sometimes = { usual: { date: date(0), ate: false, drank: false } }
+  expect(lastDay(times(4, { ate: true, drank: true }), sometimes)).toEqual([])
+})
+
+describe('the first day of a change', () => {
+  it('stays the same when a day in the middle was not logged', () => {
+    for (const [normal, odd] of [[{ ate: true }, { ate: false }], [{ stool: true }, { stool: false }]]) {
+      const change = (missing: null | object) => lastDay([...times(8, normal!), ...times(3, odd!), missing, ...times(3, odd!)])
+      expect(change(odd!)).toMatchObject([{ days: 7, from: date(8) }])
+      expect(change(null)).toMatchObject([{ days: 3, from: date(8) }])
+    }
+  })
+})
+
+it('keeps less sleep and more sleep apart', () => {
+  const sleep = (hours: number) => lastDay([...times(8, { sleepHours: 8 }), { sleepHours: hours }])[0]!.about
+  expect(sleep(2)).not.toBe(sleep(15))
+  expect(lastDay([...times(8, { ate: true }), { ate: false }])[0]!.about).toBe('ate')
 })

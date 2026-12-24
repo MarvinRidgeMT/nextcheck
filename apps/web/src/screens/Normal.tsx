@@ -2,6 +2,7 @@ import { CAUSES, type Daily } from 'engine'
 import type { State } from 'log'
 import type { ReactNode } from 'react'
 import { confirmedIn, upsetsIn } from '../history'
+import { shortName } from '../profile'
 import { CHECKS } from '../words'
 import { PhoneEntry } from './GetHelp'
 import { hours } from './Pick'
@@ -12,7 +13,8 @@ interface Props { state: State; onEdit: () => void; onBack: () => void; onGetHel
 /** Everything a new caregiver needs to know about this person, on one screen. */
 export function Normal({ state, onEdit, onBack, onGetHelp }: Props) {
   const { profile } = state
-  const { name, plan, phones = [] } = profile
+  const { plan, phones = [] } = profile
+  const name = shortName(profile)
   const isEmpty = Object.keys(profile).length === 0
   return (
     <Screen
@@ -29,7 +31,7 @@ export function Normal({ state, onEdit, onBack, onGetHelp }: Props) {
       <Part title="When they’re upset" items={profile.upset} />
       <Part title="When they’re happy" items={profile.happy} />
       <Part title="What helps" items={profile.helps} />
-      <Part title="What has caused trouble before" items={troubleBefore(state)} />
+      <Part title="What may have caused trouble before" items={troubleBefore(state)} />
       <Part title="A usual day" items={usualDay(profile.usual)} />
       <Part title="The family’s plan" items={plan || phones.length > 0 ? [] : undefined}>
         {plan && <p className="plan">{plan}</p>}
