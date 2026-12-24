@@ -26,6 +26,9 @@ async function send(path, body, token) {
   return response.json()
 }
 
+/** Whether Cloudflare hands out its own copy of a file it has just been asked for. */
+const isKept = async (path) => (await get(path)).headers.get('cf-cache-status') === 'HIT'
+
 /** Opens the live socket. `heads` waits for the next number the server sends. */
 function listen(token) {
   const address = at('/live')
@@ -54,9 +57,13 @@ async function main() {
   const html = await page.text()
   check(page.ok && html.includes('<title>NextCheck</title>'), 'the phone app opens')
   check(!/<script[^>]+src=["']?(https?:)?\/\//i.test(html), 'the host adds no script of its own')
+  // A new address can't have been kept yet, so it shows the newest script.
   const offline = await get('/sw.js')
-  check(offline.ok, 'the offline script is there')
-  check(offline.headers.get('cache-control')?.includes('no-cache'), 'the host keeps no old offline script')
+  const unseen = `/sw.js?check=${randomUUID()}`
+  const newest = await get(unseen)
+  check(offline.ok && newest.ok, 'the offline script is there')
+  check((await offline.text()) === (await newest.text()), 'phones get the newest offline script')
+  check(!(await isKept(unseen)), 'the host asks for the offline script again each time')
   check((await (await get('/health')).json()).ok === true, 'the server answers')
 
   const circleId = randomUUID()
