@@ -80,5 +80,105 @@
       "unlistedEpisodes": 1156,
       "minutesToGetHelp": 30
     }
-  ]
+  ],
+  "patterns": {
+    "seed": 2,
+    "assumptions": [
+      "Every number is simulated, on made-up people. None of it is patient data.",
+      "A real link is a strong one: one thing is behind half of the upsets. The other half come at any time.",
+      "Each of the 4 things the app looks at happens on about 1 day in 5, and tends to go on for a few days.",
+      "There is an upset on 1 day in 4. After a day with the real cause, an upset follows about 7 times in 10.",
+      "In these results, an upset never changes how somebody eats, drinks, sleeps or poops the next day. A separate test covers that.",
+      "Everything that somebody logged is right."
+    ],
+    "rows": [
+      {
+        "upsetDays": 20,
+        "forgotten": 0.05,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.073,
+        "falseAlarms": 0.009
+      },
+      {
+        "upsetDays": 20,
+        "forgotten": 0.3,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0,
+        "falseAlarms": 0
+      },
+      {
+        "upsetDays": 30,
+        "forgotten": 0.05,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.837,
+        "falseAlarms": 0.042
+      },
+      {
+        "upsetDays": 30,
+        "forgotten": 0.3,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.161,
+        "falseAlarms": 0.021
+      },
+      {
+        "upsetDays": 45,
+        "forgotten": 0.05,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.972,
+        "falseAlarms": 0.046
+      },
+      {
+        "upsetDays": 45,
+        "forgotten": 0.3,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.73,
+        "falseAlarms": 0.037
+      },
+      {
+        "upsetDays": 60,
+        "forgotten": 0.05,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.987,
+        "falseAlarms": 0.047
+      },
+      {
+        "upsetDays": 60,
+        "forgotten": 0.3,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.899,
+        "falseAlarms": 0.032
+      }
+    ],
+    "spells": [
+      {
+        "upsetDays": 30,
+        "forgotten": 0.05,
+        "inSpells": true,
+        "runs": 1000,
+        "found": 0.128,
+        "falseAlarms": 0.015
+      },
+      {
+        "upsetDays": 45,
+        "forgotten": 0.05,
+        "inSpells": true,
+        "runs": 1000,
+        "found": 0.714,
+        "falseAlarms": 0.063
+      }
+    ],
+    "ever": {
+      "upsetDays": 45,
+      "runs": 400,
+      "falseAlarms": 0.1625
+    }
+  }
 }

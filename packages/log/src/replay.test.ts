@@ -274,6 +274,15 @@ it('keeps doctor questions with their newest answer', () => {
   expect(state.questions).toEqual([{ id: 'q1', rule: 2, text: 'Could we look at this?', raisedAt: at(0), answer: 'yes', actedAt: at(2) }])
 })
 
+it('keeps "yes, somebody acted" when a phone that hadn\'t seen it answers later', () => {
+  const raised = event(1, 0, 'questionRaised', { questionId: 'q1', rule: 2, text: '?' })
+  const yes = event(2, 1, 'questionAnswered', { questionId: 'q1', answer: 'yes' })
+  for (const answer of ['no', 'waiting', 'yes'] as const) {
+    const later = event(3, 2, 'questionAnswered', { questionId: 'q1', answer }, PHONE_B)
+    expect(replay([raised, yes, later]).questions).toEqual(replay([raised, yes]).questions)
+  }
+})
+
 it('puts a slow phone\'s result after the start it saw, not 3 hours before it', () => {
   const slowPhoneNow = NINE_AM - 3 * HOUR
   const started = start(1, 0)

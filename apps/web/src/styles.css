@@ -121,6 +121,15 @@ textarea { resize: vertical; }
 .normal dt { font-weight: 700; }
 .normal dd { margin: 0; overflow-wrap: anywhere; }
 
+summary { min-height: var(--touch); padding: 1rem 0; font-weight: 650; color: var(--main); cursor: pointer; }
+details .quiet { margin-top: var(--gap); }
+table { width: 100%; border-collapse: collapse; }
+caption { padding-bottom: 0.5rem; text-align: left; font-weight: 650; }
+th, td { padding: 0.625rem 0.25rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: bottom; }
+tbody th { font-weight: 400; }
+td, thead th + th { text-align: right; }
+td { font-variant-numeric: tabular-nums; font-weight: 650; }
+
 /* Only the page for the doctor is meant for paper: one Letter page, black on white, without the buttons. */
 @page { size: letter; margin: 0.4in 0.5in; }
 @media print {

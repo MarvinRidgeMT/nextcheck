@@ -46,6 +46,24 @@ describe('the question', () => {
   })
 })
 
+describe('a repeating link', () => {
+  const link = { suspect: 'noStool', episodes: 20, chance: 0.01, text: 'Upsets may be linked to no stool.' }
+  const linkAsked = (rest: Partial<QuestionRecord>) => stateWith({ questions: [asked(3, { rule: 1, about: 'noStool', ...rest })] })
+
+  it('comes before everything else', () => {
+    expect(questionFor(stateWith({ episodes: twice }), NOW, [link])).toMatchObject({ rule: 1, about: 'noStool' })
+  })
+
+  it('is not asked again while it is waiting for an answer, but the next link is', () => {
+    expect(questionFor(linkAsked({}), NOW, [link])).toBeNull()
+    expect(questionFor(linkAsked({}), NOW, [link, { ...link, suspect: 'noFood' }])).toMatchObject({ about: 'noFood' })
+  })
+
+  it('comes back if nobody acted, and says when it was asked', () => {
+    expect(questionFor(linkAsked({ answer: 'no' }), NOW, [link])).toMatchObject({ rule: 1, askedBefore: NOW - 3 * DAY })
+  })
+})
+
 it('asks again about a change that is still going on two weeks after somebody acted', () => {
   const daily = Array.from({ length: 25 }, (_, i) => ({ date: day(24 - i), stool: false }))
   const state = (askedDaysAgo: number) => stateWith({

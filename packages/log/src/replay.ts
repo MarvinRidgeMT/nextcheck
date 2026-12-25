@@ -84,8 +84,10 @@ function apply(state: State, event: KnownEvent): State | null {
       return { ...state, questions: raiseQuestion(state.questions, event.data, at) }
     case 'questionAnswered': {
       const { questionId, answer } = event.data
-      const questions = updateById(state.questions, questionId, ({ waitingSince: _, actedAt: __, ...question }) =>
-        ({ ...question, answer, ...(answer === 'waiting' && { waitingSince: at }), ...(answer === 'yes' && { actedAt: at }) }))
+      // Once somebody acted, that stays true. A later answer is from a phone that hadn't seen it yet.
+      const questions = updateById(state.questions, questionId, ({ waitingSince: _, ...question }) =>
+        (question.answer === 'yes' ? question
+          : { ...question, answer, ...(answer === 'waiting' && { waitingSince: at }), ...(answer === 'yes' && { actedAt: at }) }))
       return questions && { ...state, questions }
     }
     default: {

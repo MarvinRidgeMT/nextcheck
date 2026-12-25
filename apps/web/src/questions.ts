@@ -1,4 +1,4 @@
-import { CAUSES, pickQuestion, type Findings, type Question } from 'engine'
+import { CAUSES, pickQuestion, type Findings, type Pattern, type Question } from 'engine'
 import type { QuestionRecord, State } from 'log'
 import { changesNow, dayOf } from './days'
 import { confirmedIn, noCauseFoundAt, upsetsIn } from './history'
@@ -23,11 +23,13 @@ const isPending = ({ answer }: QuestionRecord): boolean => answer === undefined 
  * The one question to ask next, or null. Never one that is still waiting for an answer.
  * Once somebody has acted, only what happened since then can bring it back. Its text still counts everything.
  */
-export function questionFor({ questions, ...state }: State, now: number): NextQuestion | null {
+export function questionFor({ questions, ...state }: State, now: number, patterns: readonly Pattern[] = []): NextQuestion | null {
   const isWaiting = (topic: Topic) => questions.filter(isAbout(topic)).some(isPending)
   const actedOn = (topic: Topic) =>
     Math.max(-Infinity, ...questions.filter(isAbout(topic)).filter((one) => one.answer === 'yes').map((one) => one.actedAt ?? one.raisedAt))
-  const pick = (found: Partial<Findings>) => pickQuestion({ confirmed: [], changes: [], noCauseFoundAt: [], ...found }, [], now)
+  // The days before somebody acted on a link were already left out when the patterns were worked out.
+  const openLinks = patterns.filter(({ suspect }) => !isWaiting({ rule: 1, about: suspect }))
+  const pick = (found: Partial<Findings>, links: readonly Pattern[] = []) => pickQuestion({ confirmed: [], changes: [], noCauseFoundAt: [], ...found }, links, now)
 
   const upsets = upsetsIn(state.episodes)
   const noCause = noCauseFoundAt(upsets)
@@ -44,7 +46,7 @@ export function questionFor({ questions, ...state }: State, now: number): NextQu
   })
   const isNoCauseDue = !isWaiting({ rule: 4 }) && pick({ noCauseFoundAt: noCause.filter((at) => at > actedOn({ rule: 4 })) })
 
-  const question = pick({ confirmed, changes, noCauseFoundAt: isNoCauseDue ? noCause : [] })
+  const question = pick({ confirmed, changes, noCauseFoundAt: isNoCauseDue ? noCause : [] }, openLinks)
   if (!question) return null
   const ignored = questions.findLast((one) => isAbout(question)(one) && one.answer === 'no' && one.raisedAt > actedOn(question))
   return { ...question, ...(ignored && { askedBefore: ignored.raisedAt }) }

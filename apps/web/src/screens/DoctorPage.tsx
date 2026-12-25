@@ -5,6 +5,7 @@ import { upsetsIn, type Upset } from '../history'
 import { followUps, questionFor, type FollowUp, type NextQuestion } from '../questions'
 import { CHECKS, SIGNS } from '../words'
 import { shortName } from '../profile'
+import { usePatterns } from '../usePatterns'
 import { FollowUps, type Answer } from './FollowUps'
 import { troubleBefore, usualDay } from './Normal'
 import { Saved } from './Saved'
@@ -37,6 +38,9 @@ export function DoctorPage({ state, now, busy, answered, onAsk, onAnswer, onBack
   const changes = changesNow(state, now)
   const upsets = upsetsIn(state.episodes).filter((upset) => now - upset.startedAt <= RECENT_DAYS * 86_400_000)
   const waiting = followUps(state.questions, now)
+  // A link comes before every other question, so wait for the answer. If the phone can't look, go on without it.
+  // While it looks again, the last answer stays, so the button under somebody's finger doesn't go away.
+  const { latest: found } = usePatterns(state, now)
   return (
     <Screen
       title={name ? `For the doctor: ${name}` : 'For the doctor'} onGetHelp={onGetHelp}
@@ -51,7 +55,9 @@ export function DoctorPage({ state, now, busy, answered, onAsk, onAnswer, onBack
         Written by the people who care for them, with NextCheck, on {dayText(now)}, {new Date(now).getFullYear()}.
         It lists what they saw and tried. It doesn’t say what the cause is.
       </p>
-      <OneQuestion question={questionFor(state, now)} asked={waiting[0]} busy={busy} onAsk={onAsk} />
+      {found === 'looking'
+        ? <section className="option question"><h2>One question for you</h2><p role="status">Still looking through the record…</p></section>
+        : <OneQuestion question={questionFor(state, now, Array.isArray(found) ? found : [])} asked={waiting[0]} busy={busy} onAsk={onAsk} />}
       <Saved count={answered} />
       <FollowUps items={waiting.filter((item) => item.isDue)} busy={busy} onAnswer={onAnswer} />
       <section>

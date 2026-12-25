@@ -14,7 +14,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { importScripts: ['takeover.js'] },
+      workbox: { importScripts: ['takeover.js'], globPatterns: ['**/*.{js,css,html,json}'] }, // json: the Lab's results
       manifest: { name: 'NextCheck', short_name: 'NextCheck', display: 'standalone', start_url: '/' },
     }),
   ],

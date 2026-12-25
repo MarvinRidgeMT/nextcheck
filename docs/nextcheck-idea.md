@@ -64,6 +64,8 @@ Gaps under about 2 points are noise. Our numbers are guesses, so quote the 0.4 r
 | Little logging, 8 suspects, 20% forgotten | 14% | 28% | 42% | 58% |
 | Daily logging, 4 suspects, 5% forgotten | 35% | 54% | 71% | 86% |
 
+*This table is from an earlier simulation, not the code we ship. Use the numbers on the Lab page.*
+
 So LEARN is slow, and only useful with a short suspect list and easy daily logging. It must say "not enough data yet" most of the time.
 
 ### Corrections to the earlier version of this plan

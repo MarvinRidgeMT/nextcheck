@@ -22,6 +22,20 @@ const ASSUMPTIONS = [
   'Nobody is ever unable to try a check, and once something helps, it stays helped.',
   'In 15% of episodes the cause is not on the list, so nobody can fix it.',
 ]
+const PATTERN_PEOPLE = 1000
+const PATTERN_ROWS = [20, 30, 45, 60].flatMap((upsetDays) => [0.05, 0.3].map((forgotten) => ({ upsetDays, forgotten })))
+/** The harder world, where the app loses more: upsets come in bad spells. */
+const SPELL_ROWS = [30, 45].map((upsetDays) => ({ upsetDays, forgotten: 0.05, inSpells: true }))
+/** Looks again after every upset, so it is slow. Fewer people keep it under a minute. */
+const EVER = { upsetDays: 45, runs: 400 }
+const PATTERN_ASSUMPTIONS = [
+  'Every number is simulated, on made-up people. None of it is patient data.',
+  'A real link is a strong one: one thing is behind half of the upsets. The other half come at any time.',
+  'Each of the 4 things the app looks at happens on about 1 day in 5, and tends to go on for a few days.',
+  'There is an upset on 1 day in 4. After a day with the real cause, an upset follows about 7 times in 10.',
+  'In these results, an upset never changes how somebody eats, drinks, sleeps or poops the next day. A separate test covers that.',
+  'Everything that somebody logged is right.',
+]
 
 /** Loads the TypeScript source, so this runs the engine that ships. */
 async function loadSim() {
@@ -29,7 +43,8 @@ async function loadSim() {
     root: fileURLToPath(new URL('.', import.meta.url)), configFile: false, logLevel: 'error',
     server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
   })
-  return { ...(await server.ssrLoadModule('/src/run.ts')), close: () => server.close() }
+  const modules = await Promise.all(['/src/run.ts', '/src/patterns.ts'].map((file) => server.ssrLoadModule(file)))
+  return { ...modules[0], ...modules[1], close: () => server.close() }
 }
 
 function playInWorker(job) {
@@ -48,6 +63,8 @@ async function main() {
     Array.from({ length: Math.ceil(EPISODES / perJob) }, (_, i) => (
       { opts: { episodes: EPISODES, wrongness, seed }, from: i * perJob, to: Math.min(EPISODES, (i + 1) * perJob) })))
   const parts = await Promise.all(jobs.map(playInWorker))
+  const [everShare, ...patternRows] = await Promise.all(
+    [{ ever: { ...EVER, seed } }, ...[...PATTERN_ROWS, ...SPELL_ROWS].map((row) => ({ pattern: { ...row, runs: PATTERN_PEOPLE, seed } }))].map(playInWorker))
   const { toRows, close } = await loadSim()
   const rows = WRONGNESS.flatMap((wrongness) => toRows(
     { episodes: EPISODES, wrongness, seed },
@@ -57,14 +74,18 @@ async function main() {
   // The people's rows are the same at every wrongness, so keep them once.
   const results = rows.filter((row, i) => row.wrongness !== null || i < rows.length / WRONGNESS.length)
   console.table(results)
+  console.table(patternRows)
+  console.log('Shown a link that is not there at least once:', everShare)
   if (seed !== REPORTED_SEED) return
-  writeFileSync(OUTPUT, `${JSON.stringify({ simulated: true, seed, episodes: EPISODES, assumptions: ASSUMPTIONS, rows: results }, null, 2)}\n`)
+  const patterns = { seed, assumptions: PATTERN_ASSUMPTIONS, rows: patternRows.filter((row) => !row.inSpells), spells: patternRows.filter((row) => row.inSpells), ever: { ...EVER, falseAlarms: everShare } }
+  writeFileSync(OUTPUT, `${JSON.stringify({ simulated: true, seed, episodes: EPISODES, assumptions: ASSUMPTIONS, rows: results, patterns }, null, 2)}\n`)
   console.log(`Saved to ${OUTPUT}`)
 }
 
 if (isMainThread) await main()
 else {
-  const { playAll, close } = await loadSim()
-  parentPort.postMessage(playAll(workerData.opts, workerData.from, workerData.to))
+  const { playAll, runPatterns, shareOfFalseAlarmsEver, close } = await loadSim()
+  const { opts, from, to, pattern, ever } = workerData
+  parentPort.postMessage(pattern ? runPatterns(pattern) : ever ? shareOfFalseAlarmsEver(ever) : playAll(opts, from, to))
   await close()
 }

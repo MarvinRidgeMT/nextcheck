@@ -139,11 +139,13 @@ Daily taps: ate, drank, slept, stool, "same as usual?".
 - Say "This is different for Maya", never the name of an illness.
 
 ### LEARN: repeating links
-- Compare each episode with up to 8 calm check-ins from the 14 days either side.
+- Compare each episode with up to 8 calm check-ins from the 14 days either side. A calm day is one where somebody tapped "usual self" and no upset was saved.
+- **Added Dec 24, because the simulation needed it:** no calm day is used twice; an upset day less than 4 days after the last counted one isn't counted; and what came right after another upset counts as unknown. Without the first, false links rose to about 9%. Without the second, to about 19% when upsets come in bad spells. Without the third, to about 95% when upsets go on for 6 days and are why somebody doesn't eat.
+- The 4 suspects: a short night, no stool for 2 days, not eating, not drinking. Food, drink and stool count from the day before, because on the day itself the upset may be the reason.
 - Shuffle which one was "the episode" 2,000 times. Flag a link only if it beats the largest link found by chance 95% of the time, across all suspects.
 - At most 4 suspects. Below 12 episodes: "Not enough data yet."
 - Runs in a Web Worker so the screen doesn't freeze.
-- Expected power in our simulation, with good daily logging: 35% at 12 episodes, 54% at 20, 86% at 45. Show this honestly.
+- Power in our simulation of the code that ships (seed 2), for a strong link (behind half of the upsets) with 5% of taps forgotten: 7% at 20 upset days, 84% at 30, 97% at 45. With 30% forgotten: 0%, 16% and 73%. When upsets come in bad spells, with 5% forgotten: 13% at 30 and 71% at 45. One look shows a false link to at most 6%. Looking after every upset does it at least once for 16%. The Lab page shows all of this. (The older 35/54/86% came from an earlier simulation. Don't use it.)
 
 ### TELL: the doctor page
 One printed page: their normal, what changed, what was tried, what helped, **one question**.
@@ -370,9 +372,11 @@ Left for later: removing a phone, cancelling an unused code (it stops working af
 ### Task 8: LEARN and the Lab page
 **Files:** `engine/src/pattern.ts`, `apps/web/src/patternWorker.ts`, `screens/{Patterns,Lab}.tsx`
 **Produces:** `findPatterns(episodes, calmDays, suspects, seed): Pattern[] | 'notEnough'`
-- [ ] Tests: 11 episodes gives `'notEnough'`; no-pattern data is flagged at most 7% of the time over 1,000 runs; a strong planted link at 45 episodes is found at least 70% of the time
-- [ ] Lab shows Task 2's results, including where the app didn't win.
-- [ ] Commit `feat: patterns and lab`
+- [x] Tests: 11 episodes gives `'notEnough'`; no-pattern data is flagged at most 7% of the time over 1,000 runs; a strong planted link at 45 episodes is found at least 70% of the time
+- [x] Lab shows Task 2's results, including where the app didn't win. It also runs the pattern finder on three made-up records.
+- [x] Commit `feat: patterns and lab`
+- Known limit: upset dates use the time zone of the phone that is looking. Phones in different time zones can find different links. Fixing it means saving the local date with each episode.
+- Not built: the "try a case" mode from section 6. It isn't in this task's list.
 
 ### Task 9: Put it online and test with people
 - [x] **First evening:** deploy a tiny page, a FastAPI hello, a database and a WebSocket. Try Deployxa first because it has a "Best Use" prize. Its listing names FastAPI, but I haven't confirmed WebSockets or PostgreSQL. If either fails, use another container host and move on. Pick one that doesn't sleep.

@@ -14,15 +14,19 @@ import { GetHelp } from './screens/GetHelp'
 import { Home } from './screens/Home'
 import { Invite } from './screens/Invite'
 import { Join } from './screens/Join'
+import { Lab } from './screens/Lab'
 import { NextCheck } from './screens/NextCheck'
 import { Normal } from './screens/Normal'
+import { Patterns } from './screens/Patterns'
 import { RedFlags } from './screens/RedFlags'
 import { StillCalm } from './screens/StillCalm'
 import { StillSame } from './screens/StillSame'
 import { CLAIM_LASTS, areSignsFromOthers, openSearch, signsMeant, viewOf, waitingCauses } from './search'
 
 /** A screen opened by a tap. Everything else comes from the saved events. */
-type Detour = null | 'redFlags' | 'facts' | 'getHelp' | 'invite' | 'normal' | 'editNormal' | 'doctor'
+type Detour = null | 'redFlags' | 'facts' | 'getHelp' | 'invite' | 'normal' | 'editNormal' | 'doctor' | 'patterns' | 'lab'
+/** An invitation can open over these. */
+const CAN_WAIT: Detour[] = [null, 'invite', 'normal', 'doctor', 'patterns', 'lab']
 
 export function App() {
   const { busy, failed, save, queue } = useSave()
@@ -137,7 +141,7 @@ function CurrentScreen({ busy, save, queue }: Omit<ReturnType<typeof useSave>, '
     setHelpFrom(detour)
     setDetour('getHelp')
   }
-  if (invitation && (detour === null || detour === 'invite' || detour === 'normal' || detour === 'doctor')) {
+  if (invitation && CAN_WAIT.includes(detour)) {
     const close = () => {
       closeInvitation()
       setDetour(null)
@@ -160,6 +164,8 @@ function CurrentScreen({ busy, save, queue }: Omit<ReturnType<typeof useSave>, '
   if (detour === 'normal') {
     return <Normal state={state} onEdit={() => setDetour('editNormal')} onBack={goBack} onGetHelp={openHelp} />
   }
+  if (detour === 'patterns') return <Patterns state={state} now={now} onBack={goBack} onGetHelp={openHelp} />
+  if (detour === 'lab') return <Lab onBack={goBack} onGetHelp={openHelp} />
   if (detour === 'editNormal') {
     return (
       <EditNormal
@@ -190,7 +196,8 @@ function CurrentScreen({ busy, save, queue }: Omit<ReturnType<typeof useSave>, '
       <Home
         state={state} now={now} busy={busy} answered={answered}
         onStart={() => setDetour('redFlags')} onLog={(event) => { void queue(() => appendAll([event])) }}
-        onAnswer={answerQuestion} onNormal={openNormal} onDoctor={() => setDetour('doctor')} onInvite={openInvite}
+        onAnswer={answerQuestion} onNormal={openNormal} onDoctor={() => setDetour('doctor')}
+        onPatterns={() => setDetour('patterns')} onLab={() => setDetour('lab')} onInvite={openInvite}
       />
     )
   }
