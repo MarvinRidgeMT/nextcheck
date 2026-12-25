@@ -98,6 +98,7 @@ test('the Lab works with no network, shows the saved results, and saves nothing'
   const quoted = saved.rows.find((row) => row.wrongness === 0.4)!
   await expect(page.getByRole('row', { name: /^Within 30 minutes/ }).getByRole('cell').first()).toHaveText(`${Math.round(quoted.fixedBy30 * 100)}%`)
   await expect(page.getByRole('row', { name: /^20 / })).toBeVisible()
+  await expect(page.getByText(/No poop for 2 days is harder to find: \d+% at 30 upset days/)).toBeVisible()
 
   await expect(page.getByText('Made-up data.')).toBeVisible()
   await expect(page.getByText('Worth asking about')).toBeVisible()

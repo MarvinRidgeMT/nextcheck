@@ -1,7 +1,7 @@
 type Searcher = 'app' | 'oneCaregiver' | 'twoCaregivers'
 interface SearchRow { searcher: Searcher; wrongness: number | null; fixedBy15: number; fixedBy30: number; fixedBy60: number; painFixedBy30: number }
 type Measure = 'fixedBy15' | 'fixedBy30' | 'fixedBy60' | 'painFixedBy30'
-export interface PatternRow { upsetDays: number; forgotten: number; found: number; falseAlarms: number }
+export interface PatternRow { upsetDays: number; inSpells: boolean; forgotten: number; found: number; falseAlarms: number }
 
 /** What the benchmark saved in sim.json. SIMULATED. */
 export interface Results {
@@ -12,7 +12,15 @@ export interface Results {
   two: SearchRow
   /** The app, from guesses that are exactly right to guesses that are far off. */
   apps: SearchRow[]
-  patterns: { assumptions: string[]; rows: PatternRow[]; /** Where upsets come in bad spells. */ spells: PatternRow[]; ever: { upsetDays: number; runs: number; falseAlarms: number } }
+  patterns: {
+    assumptions: string[]
+    rows: PatternRow[]
+    /** Where upsets come in bad spells. */
+    spells: PatternRow[]
+    /** Where the link looks back 2 days, like "no poop for 2 days". */
+    twoDays: PatternRow[]
+    ever: { upsetDays: number; runs: number; falseAlarms: number }
+  }
 }
 
 /** We don't expect our guesses to be exactly right, so this is the row we quote. */
@@ -32,7 +40,7 @@ export function readResults(file: unknown): Results {
   const { simulated, rows = [], patterns, ...rest } = (file ?? {}) as { simulated?: boolean; rows?: SearchRow[] } & Partial<Results>
   const [one, two] = (['oneCaregiver', 'twoCaregivers'] as const).map((name) => rows.find((row) => row.searcher === name))
   const apps = rows.filter((row) => row.searcher === 'app')
-  if (simulated !== true || !one || !two || !apps.some(isQuoted) || !patterns?.rows.length || !patterns.spells.length) throw new Error('The saved results are not complete')
+  if (simulated !== true || !one || !two || !apps.some(isQuoted) || !patterns?.rows.length || !patterns.spells?.length || !patterns.twoDays?.length) throw new Error('The saved results are not complete')
   return { ...rest, one, two, apps, patterns } as Results
 }
 

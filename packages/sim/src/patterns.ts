@@ -17,6 +17,8 @@ export interface PatternWorld {
   inSpells?: boolean
   /** Every upset goes on for days, and often leads to each of the suspects the day after. */
   longSpells?: boolean
+  /** How many days back the suspect with the link looks. The app uses 2 for "no poop for 2 days" and 1 for the rest. */
+  daysBack?: number
 }
 
 /** One line of the results. SIMULATED. Every share is a number from 0 to 1. */
@@ -33,6 +35,7 @@ export interface PatternRow {
 
 const LINK = 'link'
 const SUSPECTS: Suspect[] = [LINK, 'b', 'c', 'd'].map((id) => ({ id, text: id }))
+const suspectsIn = ({ daysBack = 1 }: PatternWorld): Suspect[] => SUSPECTS.map((one) => (one.id === LINK ? { ...one, daysBack } : one))
 /** A strong link: it is behind this share of the upsets. The rest come at any time. */
 const BEHIND = 0.5
 const DAYS_PER_UPSET = 4
@@ -54,24 +57,24 @@ export function runPatterns(world: PatternWorld): PatternRow {
 }
 
 export const shareFound = (world: PatternWorld): number =>
-  shareOf(world, (run) => linksIn(makeDays(world, streamOf(world.seed, run, STREAM.linked), true)).includes(LINK))
+  shareOf(world, (run) => linksIn(world, makeDays(world, streamOf(world.seed, run, STREAM.linked), true)).includes(LINK))
 
 export const shareOfFalseAlarms = (world: PatternWorld): number =>
-  shareOf(world, (run) => linksIn(makeDays(world, streamOf(world.seed, run, STREAM.notLinked), false)).length > 0)
+  shareOf(world, (run) => linksIn(world, makeDays(world, streamOf(world.seed, run, STREAM.notLinked), false)).length > 0)
 
 /** Of the people with no link, how many were shown one at least once if somebody looks after every upset. */
 export const shareOfFalseAlarmsEver = (world: PatternWorld): number =>
   shareOf(world, (run) => {
     const { upsets, calm } = makeDays(world, streamOf(world.seed, run, STREAM.notLinked), false)
     return upsets.some(({ day: today }, i) =>
-      linksIn({ upsets: upsets.slice(0, i + 1), calm: calm.filter(({ day }) => day <= today) }).length > 0)
+      linksIn(world, { upsets: upsets.slice(0, i + 1), calm: calm.filter(({ day }) => day <= today) }).length > 0)
   })
 
 const shareOf = ({ runs }: PatternWorld, isTrue: (run: number) => boolean): number =>
   Array.from({ length: runs }, (_, run) => run).filter(isTrue).length / runs
 
-function linksIn({ upsets, calm }: Days): string[] {
-  const found = findPatterns(upsets, calm, SUSPECTS, 1)
+function linksIn(world: PatternWorld, { upsets, calm }: Days): string[] {
+  const found = findPatterns(upsets, calm, suspectsIn(world), 1)
   return found === 'notEnough' ? [] : found.map(({ suspect }) => suspect)
 }
 

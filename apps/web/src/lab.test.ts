@@ -18,6 +18,7 @@ it('says out loud where the app lost, in the results we saved', () => {
 it('refuses results that aren’t labelled as simulated', () => {
   expect(() => readResults({ ...saved, simulated: false })).toThrow()
   expect(() => readResults(null)).toThrow()
+  expect(() => readResults({ ...saved, patterns: { ...saved.patterns, twoDays: [] } })).toThrow()
   expect(() => readResults({ simulated: true, rows: [] })).toThrow()
 })
 

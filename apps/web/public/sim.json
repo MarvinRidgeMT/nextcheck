@@ -87,6 +87,7 @@
       "Every number is simulated, on made-up people. None of it is patient data.",
       "A real link is a strong one: one thing is behind half of the upsets. The other half come at any time.",
       "Each of the 4 things the app looks at happens on about 1 day in 5, and tends to go on for a few days.",
+      "In the table, a real link looks back 1 day, like not eating.",
       "There is an upset on 1 day in 4. After a day with the real cause, an upset follows about 7 times in 10.",
       "In these results, an upset never changes how somebody eats, drinks, sleeps or poops the next day. A separate test covers that.",
       "Everything that somebody logged is right."
@@ -173,6 +174,32 @@
         "runs": 1000,
         "found": 0.714,
         "falseAlarms": 0.063
+      }
+    ],
+    "twoDays": [
+      {
+        "upsetDays": 30,
+        "forgotten": 0.05,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.604,
+        "falseAlarms": 0.05
+      },
+      {
+        "upsetDays": 45,
+        "forgotten": 0.05,
+        "inSpells": false,
+        "runs": 1000,
+        "found": 0.942,
+        "falseAlarms": 0.047
+      },
+      {
+        "upsetDays": 45,
+        "forgotten": 0.05,
+        "inSpells": true,
+        "runs": 1000,
+        "found": 0.451,
+        "falseAlarms": 0.057
       }
     ],
     "ever": {

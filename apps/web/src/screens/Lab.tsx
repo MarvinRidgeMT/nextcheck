@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { inWords, MEASURES, percent, quotedApp, readResults, type Results } from '../lab'
+import { inWords, MEASURES, percent, quotedApp, readResults, type PatternRow, type Results } from '../lab'
 import { MADE_UP, type MadeUp } from '../madeUp'
 import { usePatterns } from '../usePatterns'
 import { PatternResult } from './Patterns'
@@ -94,10 +94,10 @@ function TryPatterns() {
   )
 }
 
-function PatternNumbers({ rows, spells, ever, assumptions }: Results['patterns']) {
+function PatternNumbers({ rows, spells, twoDays, ever, assumptions }: Results['patterns']) {
   const amounts = [...new Set(rows.map((row) => row.upsetDays))]
   const lost = [...new Set(rows.map((row) => row.forgotten))]
-  const most = Math.max(...[...rows, ...spells].map((row) => row.falseAlarms))
+  const most = Math.max(...[...rows, ...spells, ...twoDays].map((row) => row.falseAlarms))
   return (
     <section>
       <h2>How often it is right</h2>
@@ -116,8 +116,9 @@ function PatternNumbers({ rows, spells, ever, assumptions }: Results['patterns']
       </table>
       <p>
         It does worse when upsets come in bad spells. With {percent(spells[0]!.forgotten)} of taps forgotten, it found
-        {' '}{spells.map((row) => `${percent(row.found)} at ${row.upsetDays} upset days`).join(' and ')}.
+        {' '}{spells.map(inWordsFor).join(' and ')}.
       </p>
+      <p>No poop for 2 days is harder to find: {twoDays.map(inWordsFor).join(', ')}.</p>
       <p>
         It can also show a link that isn’t there. One look did that for up to {percent(most)} of made-up people with no link.
         Looking again after every upset, up to {ever.upsetDays} of them, it happened at least once for {percent(ever.falseAlarms)}.
@@ -126,6 +127,8 @@ function PatternNumbers({ rows, spells, ever, assumptions }: Results['patterns']
     </section>
   )
 }
+
+const inWordsFor = ({ found, upsetDays, inSpells }: PatternRow) => `${percent(found)} at ${upsetDays} upset days${inSpells ? ' in bad spells' : ''}`
 
 function Assumptions({ items, seed }: { items: string[]; seed?: number }) {
   return (

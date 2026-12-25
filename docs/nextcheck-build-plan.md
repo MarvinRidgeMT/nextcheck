@@ -145,7 +145,7 @@ Daily taps: ate, drank, slept, stool, "same as usual?".
 - Shuffle which one was "the episode" 2,000 times. Flag a link only if it beats the largest link found by chance 95% of the time, across all suspects.
 - At most 4 suspects. Below 12 episodes: "Not enough data yet."
 - Runs in a Web Worker so the screen doesn't freeze.
-- Power in our simulation of the code that ships (seed 2), for a strong link (behind half of the upsets) with 5% of taps forgotten: 7% at 20 upset days, 84% at 30, 97% at 45. With 30% forgotten: 0%, 16% and 73%. When upsets come in bad spells, with 5% forgotten: 13% at 30 and 71% at 45. One look shows a false link to at most 6%. Looking after every upset does it at least once for 16%. The Lab page shows all of this. (The older 35/54/86% came from an earlier simulation. Don't use it.)
+- Power in our simulation of the code that ships (seed 2), for a strong link (behind half of the upsets) with 5% of taps forgotten: 7% at 20 upset days, 84% at 30, 97% at 45. With 30% forgotten: 0%, 16% and 73%. When upsets come in bad spells, with 5% forgotten: 13% at 30 and 71% at 45. "No poop for 2 days" looks back further, so it is harder: 60% at 30, 94% at 45, and 45% at 45 in bad spells. One look shows a false link to at most 6%. Looking after every upset does it at least once for 16%. The Lab page shows all of this. (The older 35/54/86% came from an earlier simulation. Don't use it.)
 
 ### TELL: the doctor page
 One printed page: their normal, what changed, what was tried, what helped, **one question**.
