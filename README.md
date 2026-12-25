@@ -29,7 +29,7 @@ All five work with no signal. Only sharing between phones needs the internet.
 1. Open the link above on a phone and tap **Something's wrong**.
 2. Tap **None of these**, then **Show the next check**.
 3. Start a check and tap **Didn't help**. The next check changes, and a pain check always comes early.
-4. Tap **Add another phone** and scan the code with a second phone. Both now show the same search.
+4. Tap **Add another phone** and scan the code with a second phone. Both now show the same search. Tap **Done** to go back.
 5. Tap **Stop searching**, then **Yes, stop**. At the start, open **Lab: how we tested this**. It has three made-up people and all our test results, including where the app loses.
 
 Please don't enter a real person's health details. This is a demo.
@@ -102,7 +102,7 @@ Our numbers are guesses, so the engine makes each choice 64 more times with the 
 
 ### Finding a pattern
 
-Each upset is compared with up to 8 calm days within 14 days of it. Then the app shuffles which day was the upset, 2,000 times. It shows a link only if it is at least as strong as the strongest link found by chance in 95% of the shuffles, across everything it looks at. Below 12 upsets it says there isn't enough data. A link is something to ask about. It isn't proof of a cause.
+Each upset is compared with up to 8 calm days within 14 days of it. Then the app shuffles which day was the upset, 2,000 times. It shows a link only if it is stronger than the strongest link found by chance in at least 95% of the shuffles, across everything it looks at. An upset day less than 4 days after the last counted one isn't counted. Below 12 counted upsets, it says there isn't enough data. A link is something to ask about. It isn't proof of a cause.
 
 ## What we measured
 
@@ -126,7 +126,7 @@ So we don't claim that NextCheck is faster. What it gives is a place to start, a
 
 ### Finding a pattern: slow, and it needs daily taps
 
-How often the app finds a strong link that is really there (1,000 made-up people for each number):
+How often the app finds a strong link that is really there. Strong means one thing is behind half of the upsets. There are 1,000 made-up people for each number, and the link looks back 1 day, like not eating.
 
 | Upset days logged | 5% of taps forgotten | 30% of taps forgotten |
 |---|---|---|
@@ -136,6 +136,7 @@ How often the app finds a strong link that is really there (1,000 made-up people
 | 60 | 99% | 90% |
 
 - **When upsets come in bad spells, it does worse:** 13% at 30 upset days and 71% at 45, with 5% of taps forgotten.
+- **"No poop for 2 days" is harder to find,** because it looks back further: 60% at 30 upset days, 94% at 45, and 45% at 45 in bad spells, with 5% of taps forgotten.
 - **It can be wrong.** One look shows a false link up to 6% of the time. Looking again after every upset shows at least one false link to 16% of people.
 
 ## What it can't do
