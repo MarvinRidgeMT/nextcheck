@@ -388,7 +388,7 @@ Left for later: removing a phone, cancelling an unused code (it stops working af
 ### Task 10: Submit
 - [ ] Video under 3 minutes, YouTube or Vimeo, embedding on
 - [ ] Devpost: code link, live link, track set under "Sponsor / Special Prizes", teammates added, tools listed
-- [ ] README: how to run, the diagram, the maths, limits, credits
+- [x] README: how to run, the diagram, the maths, limits, credits
 - [ ] Open the live link in a private window on a phone nobody has used
 
 ---
