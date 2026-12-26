@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { button, fillInName, openAbout, openOffline, savedEvents, seed, START, startEpisode, title, UPSET } from './helpers'
+import {
+  button, fillInName, openAbout, openOffline, savedEvents, seed, SHOW_FIRST, START, startEpisode, title, UPSET,
+} from './helpers'
 
 // Everyone here is made up.
 // Late evening in North Carolina, when it is already tomorrow in London.
@@ -40,7 +42,7 @@ test('their normal, filled in with no network, shows up everywhere it is needed'
   await button(page, UPSET).click()
   await button(page, 'None of these').click()
   await expect(page.getByText('Their signs of pain: Holds her ear, Curls up.')).toBeVisible()
-  await button(page, 'Show the next check').click()
+  await button(page, SHOW_FIRST).click()
 
   // In the middle of a search too, for someone who has just taken over.
   await openAbout(page)

@@ -1,5 +1,6 @@
 import { DEFAULT_PRIOR, nextCheck, type CauseId, type Decision, type Episode, type GetHelp, type Odds, type Sureness, type Tried } from 'engine'
 import { openSigns, type EpisodeRecord } from 'log'
+import { asTapped } from './facts'
 
 /** The same on every phone, so they all make the same choice. */
 const SEED = 1
@@ -133,7 +134,8 @@ const decide = (ep: Episode, now: number, { prior }: Known): Decision => nextChe
 
 function optionsFrom({ check, runnerUp, reasons, sureness }: Decision, ep: Episode, now: number, known: Known): Option[] {
   if (check === null) return []
-  const option = (cause: CauseId, why: string[]): Option => {
+  const option = (cause: CauseId, said: string[]): Option => {
+    const why = said.map(asTapped)
     const before = known.reasons[cause]
     return { cause, reasons: before ? [...why.filter((reason) => reason !== NO_REASON), before] : why }
   }

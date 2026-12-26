@@ -1,13 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  allOffered, button, expectClearOfBand, NINE_AM, offered, openMore, openOffline, savedEvents, START, startCheck, startEpisode, title, typesOf, UPSET,
+  allOffered, answerTo, button, expectClearOfBand, FACTS_TITLE, NINE_AM, offered, openAddMore, openMore, openOffline, PAIN,
+  pickedFor, savedEvents, SHOW_FIRST, SIGNS_TITLE, START, startCheck, startEpisode, title, typesOf, UPSET,
 } from './helpers'
 
 test.beforeEach(({ context }) => context.clock.install({ time: NINE_AM }))
 
 test('a full episode works with the network off', async ({ page, context }) => {
   await openOffline(page, context)
-  await startEpisode(page, { loud: 'yes' })
+  await startEpisode(page, { loud: 'Yes' })
   await expect(page.getByText('It is loud where they are.')).toBeVisible()
 
   const first = await startCheck(page)
@@ -45,7 +46,7 @@ test('unknown facts are saved as missing, not as "no"', async ({ page }) => {
 
 test('a pain check comes first when their own pain signs are showing', async ({ page }) => {
   await page.goto('/')
-  await startEpisode(page, { pain: 'yes', loud: 'yes' })
+  await startEpisode(page, { pain: 'Yes', loud: 'Yes' })
   expect(['Ears', 'Teeth and mouth', 'Fever or feeling ill']).toContain((await startCheck(page)).name)
 })
 
@@ -53,12 +54,16 @@ test('a temperature that cannot be right is questioned, not saved', async ({ pag
   await page.goto('/')
   await button(page, UPSET).click()
   await button(page, 'None of these').click()
+  await openAddMore(page)
   await page.getByLabel('Temperature').fill('986')
-  await button(page, 'Show the next check').click()
+  await page.getByText('Add more', { exact: true }).click() // the problem must not stay hidden in there
+  await expect(page.getByLabel('Temperature')).toBeHidden()
+  await button(page, SHOW_FIRST).click()
   await expect(page.getByText(/That doesn’t look like a temperature/)).toBeVisible()
+  await expect(page.getByLabel('Temperature')).toBeFocused()
   expect(await savedEvents(page)).toEqual([])
   await page.getByLabel('Temperature').fill('98.6')
-  await button(page, 'Show the next check').click()
+  await button(page, SHOW_FIRST).click()
   await expect(button(page, START).first()).toBeVisible()
 })
 
@@ -73,7 +78,7 @@ test.describe('closing the app mid-episode', () => {
 
   test('returns to the same check, even after its 5 minutes have run out', async ({ page, context }) => {
     await page.goto('/')
-    await startEpisode(page, { stool: '4' })
+    await startEpisode(page, { stool: '3 days ago or more' })
     await startCheck(page)
     await button(page, 'Didn’t help').click()
 
@@ -132,9 +137,9 @@ test.describe('an emergency sign', () => {
     await button(page, UPSET).click()
     await button(page, 'Choking').click()
     await button(page, 'I picked that by mistake').click()
-    await expect(title(page)).toHaveText('Is any of this happening now?')
+    await expect(title(page)).toHaveText(SIGNS_TITLE)
     await button(page, 'None of these').click()
-    await expect(title(page)).toHaveText('What do you know?')
+    await expect(title(page)).toHaveText(FACTS_TITLE)
   })
 
   test('can be reported in the middle of a check', async ({ page }) => {
@@ -185,9 +190,9 @@ test.describe('answers that need two events are saved together or not at all', (
     await button(page, UPSET).click()
     await button(page, 'None of these').click()
     const titles = await watchTitles(page)
-    await button(page, 'Show the next check').click()
+    await button(page, SHOW_FIRST).click()
     await expect(button(page, START).first()).toBeEnabled()
-    expect(await titles()).not.toContain('Is any of this happening now?')
+    expect(await titles()).not.toContain(SIGNS_TITLE)
   })
 
   test('"Yes, still calm" keeps asking, and offers no check, when only the first could be saved', async ({ page, context }) => {
@@ -222,7 +227,7 @@ test('an emergency sign stays on Get help when the episode came from elsewhere a
     }
   }))
   await page.reload()
-  await expect(title(page)).toHaveText('Is any of this happening now?')
+  await expect(title(page)).toHaveText(SIGNS_TITLE)
   await breakSaving(page)
   await button(page, 'Choking').click()
   await expect(page.getByRole('alert')).toContainText('couldn’t save')
@@ -237,7 +242,7 @@ test('says that a mistaken sign starts the search over, only when there is somet
   await expect(page.getByText(/starts the search over/)).toHaveCount(0)
   await button(page, 'I picked that by mistake').click()
   await button(page, 'None of these').click()
-  await button(page, 'Show the next check').click()
+  await button(page, SHOW_FIRST).click()
   await startCheck(page)
   await button(page, 'Didn’t help').click()
   await button(page, 'Get help').click()
@@ -249,7 +254,7 @@ test('says that a mistaken sign starts the search over, only when there is somet
 test.describe('"Helped"', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await startEpisode(page, { loud: 'yes' })
+    await startEpisode(page, { loud: 'Yes' })
     await startCheck(page)
     await button(page, 'Helped').click()
     await expect(title(page)).toHaveText('Good. Now wait 10 minutes.')
@@ -341,7 +346,7 @@ test('the family plan banner is in sight when there is no check left', async ({ 
 test('on a small phone, two options come in under what was just tried', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/')
-  await startEpisode(page, { stool: '4' })
+  await startEpisode(page, { stool: '3 days ago or more' })
   let seen = 0
   for (let i = 0; i < 4; i++) {
     await startCheck(page)
@@ -358,7 +363,7 @@ test('what was picked on the facts screen is kept when a search has started mean
   await page.goto('/')
   await button(page, UPSET).click()
   await button(page, 'None of these').click()
-  await page.getByLabel('Last poop').selectOption('4')
+  await answerTo(page, 'Last poop', '3 days ago or more').click()
   const other = await context.newPage()
   await other.goto('/')
   await startEpisode(other)
@@ -366,10 +371,10 @@ test('what was picked on the facts screen is kept when a search has started mean
   await button(page, 'Get help').click()
   await button(page, 'Check the emergency signs again').click()
   await button(page, 'None of these').click()
-  await expect(page.getByLabel('Last poop')).toHaveValue('4')
-  await button(page, 'Show the next check').click()
+  await expect(pickedFor(page, 'Last poop')).toHaveText('3 days ago or more')
+  await button(page, SHOW_FIRST).click()
   await expect(button(page, START).first()).toBeVisible()
-  expect((await savedEvents(page)).at(-2)).toMatchObject({ type: 'episodeStarted', data: { facts: { daysSinceStool: 4 } } })
+  expect((await savedEvents(page)).at(-2)).toMatchObject({ type: 'episodeStarted', data: { facts: { daysSinceStool: 3 } } })
 })
 
 for (const [how, leave] of Object.entries({
@@ -382,7 +387,7 @@ for (const [how, leave] of Object.entries({
   await page.goto('/')
   await button(page, UPSET).click()
   await button(page, 'None of these').click()
-  await page.getByLabel('Last poop').selectOption('4')
+  await answerTo(page, 'Last poop', '3 days ago or more').click()
   await button(page, 'Get help').click()
   await button(page, 'Check the emergency signs again').click()
   await leave(page)
@@ -403,10 +408,10 @@ test('Get help stays open when an answer is still being saved', async ({ page })
   await page.goto('/')
   await button(page, UPSET).click()
   await button(page, 'None of these').click()
-  await expect(title(page)).toHaveText('What do you know?')
+  await expect(title(page)).toHaveText(FACTS_TITLE)
   await page.evaluate(() => {
     const press = (name: string) => [...document.querySelectorAll('button')].find((one) => one.textContent === name)!.click()
-    press('Show the next check')
+    press('Show the first check')
     press('Get help')
   })
   await expect.poll(async () => typesOf(await savedEvents(page))).toContain('redFlagAnswered')
@@ -414,6 +419,117 @@ test('Get help stays open when an answer is still being saved', async ({ page })
   await expect(title(page)).toHaveText('Get help')
   await button(page, 'Back to the checks').click()
   await expect(button(page, START).first()).toBeVisible()
+})
+
+test('an answer on the facts screen can be changed and taken back, and none are picked for you', async ({ page }) => {
+  await page.goto('/')
+  await button(page, UPSET).click()
+  await button(page, 'None of these').click()
+  await openAddMore(page)
+  await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
+  await expect(page.getByText('Tap an answer again to take it back.')).toBeVisible()
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const answer of ['3 or 4 hours', '5 hours or more']) {
+      const one = answerTo(page, 'Last time they ate', answer)
+      const before = (await one.boundingBox())!.height
+      await one.click()
+      expect((await one.boundingBox())!.height).toBe(before) // the tick must not push the other answers down
+      await one.click()
+    }
+  }
+  await answerTo(page, 'Last time they ate', '1 hour or less').click()
+  await answerTo(page, 'Last time they ate', '5 hours or more').click()
+  await expect(pickedFor(page, 'Last time they ate')).toHaveText('5 hours or more')
+  await answerTo(page, 'Last poop', 'Today').click()
+  await answerTo(page, 'Last poop', 'Today').click()
+  await expect(pickedFor(page, 'Last poop')).toHaveCount(0)
+  await answerTo(page, PAIN, 'No').click()
+  await answerTo(page, 'Sleep last night', 'Under 5 hours').click()
+  await button(page, 'Get help').click()
+  await button(page, 'Back').click()
+  await expect(pickedFor(page, 'Sleep last night')).toBeVisible() // Add more is open, or it would be hidden
+  await button(page, SHOW_FIRST).click()
+  await expect(button(page, START).first()).toBeVisible()
+  expect((await savedEvents(page))[0]!.data).toMatchObject({ facts: { hoursSinceMeal: 5, sleepHours: 4 }, painSigns: false })
+  expect(Object.keys((await savedEvents(page))[0]!.data.facts as object).sort()).toEqual(['hoursSinceMeal', 'sleepHours'])
+  await expect(page.getByText('The last meal was 5 hours ago or more.')).toBeVisible()
+  await expect(page.getByText('about 5 hours')).toHaveCount(0)
+})
+
+test('stopping asks in the middle of the screen, with focus inside, and can be backed out of', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await startEpisode(page)
+  await openMore(page)
+  const stop = button(page, 'Stop searching')
+  const dialog = page.getByRole('dialog', { name: 'Stop searching?', description: 'The next search starts over.' })
+  await expect(dialog).toHaveCount(0)
+  const waysBack = [
+    () => page.keyboard.press('Escape'), () => button(page, 'Keep going').click(), () => page.mouse.click(195, 830), // outside it
+  ]
+  for (const back of waysBack) {
+    await stop.click()
+    await expect(dialog).toBeInViewport({ ratio: 1 })
+    const box = (await dialog.boundingBox())!
+    expect(Math.abs(box.y + box.height / 2 - 844 / 2)).toBeLessThan(5)
+    await expect(button(page, 'Keep going')).toBeFocused()
+    // Nothing behind it can be reached.
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab')
+      expect(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest('dialog'))).toBe(true)
+    }
+    await back()
+    await expect(dialog).toHaveCount(0)
+    await expect(stop).toBeFocused()
+  }
+  expect(typesOf(await savedEvents(page))).not.toContain('episodeEnded')
+})
+
+test('Get help still works with one tap while the question about stopping is open', async ({ page }) => {
+  await page.goto('/')
+  await startEpisode(page)
+  await openMore(page)
+  const { x, y, width, height } = (await button(page, 'Get help').boundingBox())!
+  await button(page, 'Stop searching').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.mouse.click(x + width / 2, y + height / 2)
+  await expect(title(page)).toHaveText('Get help')
+  await expect(title(page)).toBeFocused()
+  await button(page, 'Back to the checks').click()
+  await expect(button(page, START).first()).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(typesOf(await savedEvents(page))).not.toContain('episodeEnded')
+})
+
+test('the question about stopping stays open when another phone answers meanwhile', async ({ page, context }) => {
+  await page.goto('/')
+  await startEpisode(page)
+  await openMore(page)
+  await button(page, 'Stop searching').click()
+  const dialog = page.getByRole('dialog', { name: 'Stop searching?' })
+  const other = await context.newPage()
+  await other.goto('/')
+  await startCheck(other)
+  await button(other, 'Didn’t help').click()
+  await expect(page.locator('.trail li')).toHaveCount(1)
+  await expect(dialog).toBeVisible()
+  await button(page, 'Keep going').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(title(page)).toBeFocused() // the button it was opened from is gone
+})
+
+test('says so when stopping could not be saved', async ({ page }) => {
+  await page.goto('/')
+  await startEpisode(page)
+  await openMore(page)
+  await breakSaving(page)
+  await button(page, 'Stop searching').click()
+  await button(page, 'Yes, stop').click()
+  await expect(page.getByRole('alert')).toContainText('couldn’t save')
+  await expect(page.getByRole('dialog')).toHaveCount(0) // it would cover the message
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  await expect(button(page, START).first()).toBeEnabled()
 })
 
 test('an episode can be stopped, after asking once', async ({ page }) => {
@@ -442,16 +558,16 @@ test.describe('an episode left open for hours', () => {
 
   test('starts again from the emergency signs when it is a new upset', async ({ page }) => {
     await button(page, 'Yes, start again').click()
-    await expect(title(page)).toHaveText('Is any of this happening now?')
+    await expect(title(page)).toHaveText(SIGNS_TITLE)
     await button(page, 'None of these').click()
-    await button(page, 'Show the next check').click()
+    await button(page, SHOW_FIRST).click()
     await expect(button(page, START).first()).toBeVisible()
     await expect(page.getByRole('list', { name: 'Already tried' })).toHaveCount(0)
   })
 
   test('asks the emergency signs again before carrying on with the same one', async ({ page }) => {
     await button(page, 'No, it’s the same one').click()
-    await expect(title(page)).toHaveText('Is any of this happening now?')
+    await expect(title(page)).toHaveText(SIGNS_TITLE)
     await button(page, 'None of these').click()
     await expect(button(page, START).first()).toBeVisible()
     await expect(page.getByRole('list', { name: 'Already tried' })).toBeVisible()
@@ -465,7 +581,7 @@ test('Get help goes back to the emergency signs, so they can’t be skipped, and
   await button(page, 'No, it’s the same one').click()
   await button(page, 'Get help').click()
   await button(page, 'Back').click()
-  await expect(title(page)).toHaveText('Is any of this happening now?')
+  await expect(title(page)).toHaveText(SIGNS_TITLE)
   await button(page, 'None of these').click()
   await openMore(page)
   await button(page, 'Stop searching').click()
@@ -473,19 +589,19 @@ test('Get help goes back to the emergency signs, so they can’t be skipped, and
 
   await button(page, UPSET).click()
   await button(page, 'None of these').click()
-  await page.getByLabel('Last poop').selectOption('4')
+  await answerTo(page, 'Last poop', '3 days ago or more').click()
   await button(page, 'Get help').click()
   await button(page, 'Back').click()
-  await expect(title(page)).toHaveText('What do you know?')
-  await expect(page.getByLabel('Last poop')).toHaveValue('4')
-  await button(page, 'Show the next check').click()
-  await expect(page.getByText('No stool logged for 4 days.')).toBeVisible()
+  await expect(title(page)).toHaveText(FACTS_TITLE)
+  await expect(pickedFor(page, 'Last poop')).toHaveText('3 days ago or more')
+  await button(page, SHOW_FIRST).click()
+  await expect(page.getByText('No stool logged for 3 days or more.')).toBeVisible()
   await openMore(page)
   await button(page, 'Stop searching').click()
   await button(page, 'Yes, stop').click()
   await button(page, UPSET).click()
   await button(page, 'None of these').click()
-  await expect(page.getByLabel('Last poop')).toHaveValue('') // last time's answers aren't about now
+  await expect(pickedFor(page, 'Last poop')).toHaveCount(0) // last time's answers aren't about now
 })
 
 test('a tried check joins the trail above the next one, oldest first', async ({ page }) => {
@@ -510,10 +626,30 @@ test('a double tap on "A child is upset now" does not pick the sign that appears
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
   await page.touchscreen.tap(x, y)
   await page.touchscreen.tap(x, y)
-  await expect(title(page)).toHaveText('Is any of this happening now?')
+  await expect(title(page)).toHaveText(SIGNS_TITLE)
   await page.waitForTimeout(200) // a wrongly picked sign would have opened Get help by now
-  await expect(title(page)).toHaveText('Is any of this happening now?')
+  await expect(title(page)).toHaveText(SIGNS_TITLE)
   expect(await savedEvents(page)).toEqual([])
+})
+
+test('a double tap on Welcome does not call 911', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await button(page, UPSET).evaluate((start: HTMLElement) => start.click())
+  const call = page.getByRole('link', { name: 'Call 911' })
+  await expect(call).toBeVisible()
+  /** Whether that click would dial. The page's own handling comes first, then this stops the real call. */
+  const dials = (tap: number) => call.evaluate((link, detail) => {
+    let isLeftAlone = false
+    const last = (event: Event) => { isLeftAlone = !event.defaultPrevented; event.preventDefault() }
+    link.addEventListener('click', last, { once: true })
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail })
+    const wasCancelled = !link.dispatchEvent(click)
+    link.removeEventListener('click', last)
+    return isLeftAlone || !wasCancelled
+  }, tap)
+  expect(await dials(2)).toBe(false) // the second half of a double tap
+  expect(await dials(1)).toBe(true)
 })
 
 test('a double tap records one answer', async ({ page }) => {

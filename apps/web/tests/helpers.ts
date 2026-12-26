@@ -16,6 +16,25 @@ export async function openOffline(page: Page, context: BrowserContext) {
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name })
 export const title = (page: Page) => page.getByRole('heading', { level: 1 })
 
+export const SIGNS_TITLE = 'First, is any of this happening?'
+export const FACTS_TITLE = 'What do you know? Skip anything you’re not sure of.'
+export const SHOW_FIRST = 'Show the first check'
+
+/** One of the answers to a question on the facts screen. */
+export const answerTo = (page: Page, question: string, answer: string) =>
+  page.getByRole('group', { name: question }).getByRole('button', { name: answer, exact: true })
+
+/** What is picked for a question, or nothing. */
+export const pickedFor = (page: Page, question: string) =>
+  page.getByRole('group', { name: question }).getByRole('button', { pressed: true })
+
+/** The less common questions are under Add more. */
+export async function openAddMore(page: Page) {
+  const more = page.locator('details.more')
+  if (await more.getAttribute('open') === null) await page.getByText('Add more', { exact: true }).click()
+  await expect(page.getByLabel('Temperature')).toBeVisible()
+}
+
 /** The one main button, on Welcome and on Home. */
 export const UPSET = /^(A child is|They’re|.+ is) upset now$/
 /** A check on offer. */
@@ -54,20 +73,23 @@ export async function openMore(page: Page) {
   await expect(button(page, 'Stop searching')).toBeVisible()
 }
 
-export interface Known { stool?: string; loud?: string; pain?: string; temperature?: string }
+export const PAIN = 'Are they showing their own signs of pain?'
+
+export interface Known { stool?: string; loud?: 'Yes' | 'No'; pain?: 'Yes' | 'No'; temperature?: string }
 
 /** From Home, through the emergency signs and the short list of facts, to the first offer. */
 export async function startEpisode(page: Page, known: Known = {}) {
   await button(page, UPSET).click()
-  await expect(title(page)).toHaveText('Is any of this happening now?')
+  await expect(title(page)).toHaveText(SIGNS_TITLE)
   await button(page, 'None of these').click()
-  await expect(title(page)).toHaveText('What do you know?')
-  if (known.stool) await page.getByLabel('Last poop').selectOption(known.stool)
-  if (known.loud) await page.getByLabel('Is it loud where they are?').selectOption(known.loud)
-  if (known.pain) await page.getByLabel('Are they showing their own signs of pain?').selectOption(known.pain)
+  await expect(title(page)).toHaveText(FACTS_TITLE)
+  if (known.stool) await answerTo(page, 'Last poop', known.stool).click()
+  if (known.pain) await answerTo(page, PAIN, known.pain).click()
+  if (known.loud || known.temperature) await openAddMore(page)
+  if (known.loud) await answerTo(page, 'Is it loud where they are?', known.loud).click()
   if (known.temperature) await page.getByLabel('Temperature').fill(known.temperature)
-  await button(page, 'Show the next check').click()
-  await expect(title(page)).not.toHaveText('What do you know?')
+  await button(page, SHOW_FIRST).click()
+  await expect(title(page)).not.toHaveText(FACTS_TITLE)
 }
 
 const byTitle = new Map(Object.values(CHECKS).map((check) => [check.title, check]))

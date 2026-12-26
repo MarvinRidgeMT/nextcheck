@@ -9,6 +9,8 @@ export const OpenRecord = createContext({ name: '', saveFailed: false })
 interface Props {
   /** Leave it out when the screen has its own `Title` further down. */
   title?: string
+  /** Read out with the title, in smaller letters. */
+  note?: string
   /** What the band says instead of a name, while there is nobody's record to show. */
   band?: string | undefined
   /** An emergency screen, so the band is red. */
@@ -20,7 +22,7 @@ interface Props {
 }
 
 /** Every screen: the band that says whose record this is and how to get help, then the title. */
-export function Screen({ title, band, isAlert = false, onGetHelp, actions, children }: Props) {
+export function Screen({ title, note, band, isAlert = false, onGetHelp, actions, children }: Props) {
   const { name, saveFailed } = useContext(OpenRecord)
   return (
     <>
@@ -37,7 +39,7 @@ export function Screen({ title, band, isAlert = false, onGetHelp, actions, child
         )}
       </div>
       <main>
-        {title !== undefined && <Title>{title}</Title>}
+        {title !== undefined && <Title note={note}>{title}</Title>}
         {children}
         {actions && <div className="actions">{actions}</div>}
       </main>
@@ -46,14 +48,14 @@ export function Screen({ title, band, isAlert = false, onGetHelp, actions, child
 }
 
 /** Starts the screen at the top and takes focus, so a screen reader reads it out. */
-export function Title({ children }: { children: string }) {
+export function Title({ children, note }: { children: string; note?: string | undefined }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
     scrollTo(0, 0)
     heading.current?.focus({ preventScroll: true })
     showCheck()
   }, [children])
-  return <h1 ref={heading} tabIndex={-1}>{children}</h1>
+  return <h1 ref={heading} tabIndex={-1}>{children}{note && <> <span className="note">{note}</span></>}</h1>
 }
 
 /**

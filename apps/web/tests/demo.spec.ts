@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  ABOUT, button, DEMO, everythingIn, fillInName, openDemo, savedEvents, SHARE, START, startCheck, startEpisode, title, typesOf, UPSET,
+  ABOUT, answerTo, button, DEMO, everythingIn, FACTS_TITLE, fillInName, openDemo, savedEvents, SHARE, SHOW_FIRST,
+  SIGNS_TITLE, START, startCheck, startEpisode, title, typesOf, UPSET,
 } from './helpers'
 
 const LEAVE = 'Leave the demo'
@@ -15,8 +16,8 @@ async function searchToTheEnd(page: Page) {
   await button(page, 'Choking').click()
   await button(page, 'I picked that by mistake').click()
   await button(page, 'None of these').click()
-  await page.getByLabel('Last poop').selectOption('3')
-  await button(page, 'Show the next check').click()
+  await answerTo(page, 'Last poop', '3 days ago or more').click()
+  await button(page, SHOW_FIRST).click()
   await startCheck(page)
   await button(page, 'Didn’t help').click()
   await startCheck(page)
@@ -33,7 +34,7 @@ test('a real check is 4 taps or fewer from the start of the demo', async ({ page
   const tap = async (name: string | RegExp) => { await button(page, name).first().click(); taps++ }
   await tap('Maya is upset now')
   await tap('None of these')
-  await tap('Show the next check')
+  await tap(SHOW_FIRST)
   await tap(START)
   await expect(button(page, 'Didn’t help')).toBeVisible()
   await expect(title(page)).toHaveText('Check their tummy')
@@ -243,13 +244,13 @@ test('every demo screen says Maya is made up, and how to leave', async ({ page }
   await button(page, 'Done').click()
   await button(page, 'Back').click()
   await button(page, UPSET).click()
-  await check('Is any of this happening now?')
+  await check(SIGNS_TITLE)
   await button(page, 'Get help').click()
   await check('Get help')
   await button(page, 'Back').click()
   await button(page, 'None of these').click()
-  await check('What do you know?')
-  await button(page, 'Show the next check').click()
+  await check(FACTS_TITLE)
+  await button(page, SHOW_FIRST).click()
   for (let i = 0; i < 5; i++) {
     await startCheck(page)
     await check(/./)

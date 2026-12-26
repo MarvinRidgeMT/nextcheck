@@ -39,7 +39,7 @@ const UPSETS: Upset[] = [
     tried: [['constipation', 'didntHelp'], ['fever', 'didntHelp'], ['teeth', 'didntHelp'], ['ear', 'helped']],
   },
   {
-    daysAgo: 12, hour: 18, facts: { sleepHours: SHORT_NIGHT_HOURS }, painSigns: false,
+    daysAgo: 12, hour: 18, facts: { sleepHours: 6 }, painSigns: false,
     tried: [['constipation', 'didntHelp'], ['toilet', 'didntHelp'], ['hunger', 'didntHelp']],
   },
   {

@@ -4,7 +4,8 @@ import { useMemo } from 'react'
 import { changesNow, dayOf } from '../days'
 import type { NewEvent } from '../db'
 import { Different } from './Different'
-import { HOURS_SLEPT, Pick } from './Pick'
+import { Choose } from './Choose'
+import { HOURS_SLEPT, Pick, YES_NO } from './Pick'
 import { Screen } from './Screen'
 
 export const TODAY = 'Today’s log'
@@ -46,19 +47,11 @@ export function Today({ state, now, onLog, onBack, onGetHelp }: Props) {
     >
       <p>Skip anything you’re not sure of. Tap No at the end of the day, if it didn’t happen. Tap an answer again to take it back.</p>
       {QUESTIONS.map(([signal, question]) => (
-        <div key={signal} className="field" role="group" aria-label={question}>
-          <span aria-hidden="true">{question}</span>
-          <div className="answers">
-            {[true, false].map((value) => (
-              <button
-                key={String(value)} type="button" className="choice" aria-pressed={today[signal] === value}
-                onClick={() => onLog({ type: 'dailyLogged', data: { date, signal, value: today[signal] === value ? null : value } })}
-              >
-                {value ? 'Yes' : 'No'}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Choose
+          key={signal} question={question} choices={YES_NO}
+          value={today[signal] === undefined ? '' : today[signal] ? 'yes' : 'no'}
+          onPick={(value) => onLog({ type: 'dailyLogged', data: { date, signal, value: value === '' ? null : value === 'yes' } })}
+        />
       ))}
       <Pick
         label="How long did they sleep last night?" choices={HOURS_SLEPT} unknown="Not logged"

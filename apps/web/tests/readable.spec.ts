@@ -1,6 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { SIGNS } from '../src/words'
 import {
-  ABOUT, button, expectClearOfBand, fillInName, NINE_AM, openDemo, openMore, SHARE, START, startCheck, startEpisode, title, UPSET,
+  ABOUT, button, expectClearOfBand, FACTS_TITLE, fillInName, NINE_AM, openDemo, openAddMore, openMore, SHARE, SHOW_FIRST,
+  SIGNS_TITLE, START, startCheck, startEpisode, title, UPSET,
 } from './helpers'
 
 /** Section 6: usable with one hand. Lists everything on the screen that is too small or runs off the side. */
@@ -15,6 +17,50 @@ function problems(page: Page): Promise<string[]> {
     const sideways = document.documentElement.scrollWidth > innerWidth ? ['The page scrolls sideways'] : []
     return [...smallText.map((e) => `small text: ${name(e)}`), ...small.map((e) => `small control: ${name(e)}`), ...sideways]
   })
+}
+
+/** Each of these can be used clear of the band at the top and the bar at the bottom. */
+async function expectReachable(page: Page, controls: Locator[]) {
+  const covered: string[] = []
+  for (const one of controls) {
+    await one.focus()
+    covered.push(...await one.evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect()
+      const head = document.querySelector('.head')!.getBoundingClientRect().bottom
+      const actions = document.querySelector('.actions')!.getBoundingClientRect().top
+      return top >= head - 1 && bottom <= actions + 1 ? [] : [`${element.textContent}: ${top}-${bottom}, free ${head}-${actions}`]
+    }))
+  }
+  expect(covered).toEqual([])
+}
+
+/** The way on is always on the screen, and never lies over a question. */
+async function expectFactsClear(page: Page) {
+  const go = button(page, SHOW_FIRST)
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect(go).toBeInViewport({ ratio: 0.99 })
+  // At the bottom, not floating in the middle of a tall screen.
+  const below = await page.locator('.actions').evaluate((bar) => innerHeight - bar.getBoundingClientRect().bottom)
+  expect(Math.abs(below)).toBeLessThan(2)
+  await openAddMore(page)
+  await expectReachable(page, [...await page.locator('.picks button').all(), page.getByLabel('Temperature')])
+  await expect(go).toBeInViewport({ ratio: 0.99 })
+}
+
+/** All the signs are there, and the bar at the bottom says how many. Each one can be reached clear of the band and the bar. */
+async function expectSignsClear(page: Page) {
+  const signs = page.locator('.signs button')
+  await expect(signs).toHaveText(SIGNS.map((sign) => sign.text))
+  const bar = page.locator('.actions')
+  await expect(bar).toContainText(`${SIGNS.length} signs. Scroll to see them all.`)
+  await expect(bar.getByRole('link', { name: 'Call 911' })).toHaveAttribute('href', 'tel:911')
+  await expect(bar).toBeInViewport({ ratio: 0.99 })
+  await expectReachable(page, [...await signs.all(), button(page, 'None of these')])
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await expect(bar).toBeInViewport({ ratio: 0.99 })
+  // One list to scroll through, and only then a way past it.
+  const last = (await signs.last().boundingBox())!
+  expect((await button(page, 'None of these').boundingBox())!.y).toBeGreaterThanOrEqual(last.y + last.height)
 }
 
 test('every screen has big buttons and big text, also on a narrow phone', async ({ page, context }) => {
@@ -66,16 +112,23 @@ test('every screen has big buttons and big text, also on a narrow phone', async 
   await check('Join')
   await button(page, 'Not now').click()
   await button(page, UPSET).click()
-  await expect(title(page)).toHaveText('Is any of this happening now?')
+  await expect(title(page)).toHaveText(SIGNS_TITLE)
   await check('Red flags')
+  await expectSignsClear(page)
   await button(page, 'None of these').click()
-  await expect(title(page)).toHaveText('What do you know?')
+  await expect(title(page)).toHaveText(FACTS_TITLE)
   await check('Facts')
-  await button(page, 'Show the next check').click()
+  await expectFactsClear(page)
+  await check('Facts, with Add more open')
+  await button(page, SHOW_FIRST).click()
   await expect(button(page, START).first()).toBeVisible()
   await check('Offer')
   await openMore(page)
   await check('Offer, with More open')
+  await button(page, 'Stop searching').click()
+  await expect(page.getByRole('dialog')).toBeInViewport({ ratio: 1 })
+  await check('Stop searching?')
+  await button(page, 'Keep going').click()
   await startCheck(page)
   await context.clock.fastForward('30:10')
   await expect(page.getByText('It has been 30 minutes.')).toBeVisible()
@@ -117,15 +170,18 @@ test('every demo screen has big buttons and big text, also on a narrow phone', a
   await check('Sharing is off')
   await button(page, 'Done').click()
   await button(page, UPSET).click()
-  await expect(title(page)).toHaveText('Is any of this happening now?')
+  await expect(title(page)).toHaveText(SIGNS_TITLE)
   await check('Red flags in the demo')
+  await expectSignsClear(page)
   await button(page, 'Get help').click()
   await expect(title(page)).toHaveText('Get help')
   await check('Get help in the demo')
   await button(page, 'Back').click()
   await button(page, 'None of these').click()
   await check('Facts in the demo')
-  await button(page, 'Show the next check').click()
+  await expectFactsClear(page)
+  await check('Facts in the demo, with Add more open')
+  await button(page, SHOW_FIRST).click()
   await expect(title(page)).toHaveText('Two good options')
   await check('Offer in the demo')
   await startCheck(page)
@@ -148,14 +204,14 @@ test('each new screen starts at the top, with its title focused', async ({ page 
   await page.goto('/')
   await button(page, UPSET).click()
   await button(page, 'None of these').click()
-  await expect(title(page)).toHaveText('What do you know?')
+  await expect(title(page)).toHaveText(FACTS_TITLE)
   await expect(title(page)).toBeFocused()
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
 test('focus moves to the check when it is started, even though its title stays the same', async ({ page }) => {
   await page.goto('/')
-  await startEpisode(page, { loud: 'yes' })
+  await startEpisode(page, { loud: 'Yes' })
   await startCheck(page)
   await expect(title(page)).toBeFocused()
 })
@@ -173,12 +229,44 @@ test('a new episode starts with nothing tried', async ({ page }) => {
 test('zoomed in to 200%, the name still shows and nothing scrolls sideways', async ({ page }) => {
   await page.goto('/')
   await fillInName(page)
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), (await title(page).textContent())!).toBe(true)
+  /** A word that is wider than its line gets cut in two. */
+  const wholeWords = async (where: Locator) => expect(await where.evaluate((element) => {
+    const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    const cut: string[] = []
+    while (text.nextNode()) {
+      for (const { 0: word, index } of text.currentNode.textContent!.matchAll(/\S+/g)) {
+        const range = document.createRange()
+        range.setStart(text.currentNode, index)
+        range.setEnd(text.currentNode, index + word.length)
+        if (new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1) cut.push(word)
+      }
+    }
+    return cut
+  })).toEqual([])
   for (const [width, height] of [[195, 422], [160, 320]] as const) {
     await page.setViewportSize({ width, height })
     const name = page.locator('.who')
     await expect(name).toHaveText('Maya')
     expect(await name.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await fits()
+    await button(page, UPSET).click()
+    await expect(title(page)).toHaveText(SIGNS_TITLE)
+    await fits()
+    await wholeWords(page.locator('main'))
+    await button(page, 'None of these').click()
+    await openAddMore(page)
+    await fits()
+    await wholeWords(page.locator('main'))
+    await button(page, SHOW_FIRST).click()
+    await expect(button(page, START).first()).toBeVisible()
+    await openMore(page)
+    await button(page, 'Stop searching').click()
+    await fits()
+    await wholeWords(page.getByRole('dialog'))
+    for (const name of ['Keep going', 'Yes, stop']) await expect(button(page, name)).toBeInViewport({ ratio: 0.99 })
+    await button(page, 'Yes, stop').click()
+    await expect(button(page, UPSET)).toBeVisible()
   }
 })
 
@@ -237,4 +325,27 @@ test('the band says whose record it is, and is red only for an emergency', async
   await expect(title(page)).toHaveText('Get help')
   await expect(band).toContainText('Maya')
   await expect(band).toHaveCSS('background-color', red)
+})
+
+test('each step of a search has one filled button', async ({ page }) => {
+  await page.goto('/')
+  const filled = page.locator('.main:visible, .call:not(.second):visible')
+  await button(page, UPSET).click()
+  await expect(filled).toHaveText(['Call 911'])
+  await button(page, 'None of these').click()
+  await expect(filled).toHaveText([SHOW_FIRST])
+  await button(page, SHOW_FIRST).click()
+  await expect(filled).toHaveText([/^Start this/])
+  await openMore(page)
+  await button(page, 'Stop searching').click()
+  await expect(page.getByRole('dialog').locator(filled)).toHaveText(['Keep going'])
+})
+
+test('on a tall screen the way on is at the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 430, height: 932 })
+  await page.goto('/')
+  await button(page, UPSET).click()
+  await button(page, 'None of these').click()
+  await expect(title(page)).toHaveText(FACTS_TITLE)
+  await expectFactsClear(page)
 })

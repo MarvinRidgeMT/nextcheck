@@ -1,6 +1,6 @@
 import type { CauseId, Result, Sureness, Tried } from 'engine'
 import { UserRound } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { CHECK_ICONS } from '../icons'
 import type { Doing, NothingLeft, Offer, Option } from '../search'
 import { CHECKS } from '../words'
@@ -33,27 +33,32 @@ interface Props {
 /** What has been tried, then the one thing to do now. Everything else is under More. */
 export function NextCheck({ view, name, tried, now, busy, onStart, onResult, onStop, onGetHelp, onNormal, onInvite }: Props) {
   const [triedBefore] = useState(tried.length)
+  /** The button that opened the question about stopping. */
+  const [askedFrom, setAskedFrom] = useState<HTMLElement | null>(null)
   const hasNew = view.name !== 'check' && tried.length > triedBefore
 
   /** `key` makes it a new screen, so focus moves even when the title stays the same. */
   const search = (key: string, check: ReactNode, actions?: ReactNode) => (
-    <Screen key={key} onGetHelp={onGetHelp} actions={actions}>
-      <div className="search">
-        <Trail tried={tried} now={now} hasNew={hasNew} />
-        <HelpBanner reason={view.getHelp} onOpen={onGetHelp} />
-        <section className="now">{check}</section>
-      </div>
-      <SharingProblem />
-      <details className="more">
-        <summary>More</summary>
-        <ul className="rows">
-          <Row icon={UserRound} title={aboutTitle(name)} line="What’s normal, what helps" onClick={onNormal} />
-          <ShareRow onInvite={onInvite} />
-        </ul>
-        <p className="quiet">The app starts from our own guesses, not patient data. You know more than it does.</p>
-        <Stop busy={busy} onStop={onStop} />
-      </details>
-    </Screen>
+    <>
+      <Screen key={key} onGetHelp={onGetHelp} actions={actions}>
+        <div className="search">
+          <Trail tried={tried} now={now} hasNew={hasNew} />
+          <HelpBanner reason={view.getHelp} onOpen={onGetHelp} />
+          <section className="now">{check}</section>
+        </div>
+        <SharingProblem />
+        <details className="more">
+          <summary>More</summary>
+          <ul className="rows">
+            <Row icon={UserRound} title={aboutTitle(name)} line="What’s normal, what helps" onClick={onNormal} />
+            <ShareRow onInvite={onInvite} />
+          </ul>
+          <p className="quiet">The app starts from our own guesses, not patient data. You know more than it does.</p>
+          <button type="button" className="plain" onClick={(event) => setAskedFrom(event.currentTarget)}>Stop searching</button>
+        </details>
+      </Screen>
+      {askedFrom && <StopDialog from={askedFrom} busy={busy} onStop={onStop} onClose={() => setAskedFrom(null)} />}
+    </>
   )
 
   if (view.name === 'nothingLeft') {
@@ -139,16 +144,39 @@ function StartButton({ cause, text, isMain, busy, onStart }: StartProps) {
   )
 }
 
-function Stop({ busy, onStop }: { busy: boolean; onStop: () => void }) {
-  const [asking, setAsking] = useState(false)
-  if (!asking) return <button type="button" className="plain" onClick={() => setAsking(true)}>Stop searching</button>
+interface StopProps { from: HTMLElement; busy: boolean; onStop: () => void; onClose: () => void }
+
+/** Asked in the middle of the screen. Outside the check, so it stays open if another phone changes that meanwhile. */
+function StopDialog({ from, busy, onStop, onClose }: StopProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const shown = dialog.current
+    shown?.showModal()
+    return () => {
+      shown?.close()
+      // Another phone's answer may have replaced the check, and the button with it.
+      const back = from.isConnected ? from : document.querySelector<HTMLElement>('h1')
+      back?.focus()
+    }
+  }, [from])
+  /** A tap outside backs out. Get help can still be seen there, so one tap has to be enough for it. */
+  const outside = ({ target, currentTarget: shown, clientX: x, clientY: y }: MouseEvent<HTMLDialogElement>) => {
+    const { left, right, top, bottom } = shown.getBoundingClientRect()
+    if (target !== shown || (x >= left && x <= right && y >= top && y <= bottom)) return
+    shown.close()
+    onClose()
+    document.elementFromPoint(x, y)?.closest<HTMLElement>('.help')?.click()
+  }
+  const stop = () => {
+    onClose() // first, or it would cover the message that it couldn't be saved
+    onStop()
+  }
   return (
-    <section className="option">
-      <p>Stop? The next search starts from the beginning.</p>
-      <div className="answers">
-        <button type="button" onClick={() => setAsking(false)}>Keep going</button>
-        <button type="button" disabled={busy} onClick={onStop}>Yes, stop</button>
-      </div>
-    </section>
+    <dialog ref={dialog} aria-labelledby="stop-title" aria-describedby="stop-note" onClose={onClose} onClick={outside}>
+      <h2 id="stop-title">Stop searching?</h2>
+      <p id="stop-note">The next search starts over.</p>
+      <button type="button" className="main" onClick={onClose}>Keep going</button>
+      <button type="button" disabled={busy} onClick={stop}>Yes, stop</button>
+    </dialog>
   )
 }

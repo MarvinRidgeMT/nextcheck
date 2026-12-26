@@ -2,6 +2,7 @@ import { ENOUGH_UPSETS, type Facts } from 'engine'
 import { checkEvent, replay, type Event } from 'log'
 import { describe, expect, it } from 'vitest'
 import { changesNow, dayOf } from './days'
+import { CHOICES } from './facts'
 import { knownBefore, upsetsIn } from './history'
 import { mayasEvents } from './maya'
 import { questionFor } from './questions'
@@ -97,6 +98,15 @@ describe.each(Object.entries(TIMES))('Maya’s made-up record, opened %s', (_, n
     }
   })
 
+  it('only has facts in it that somebody could have tapped', () => {
+    const FIELD = { hoursSinceMeal: 'meal', hoursSinceToilet: 'toilet', daysSinceStool: 'stool', sleepHours: 'sleep' } as const
+    for (const { facts } of state.episodes) {
+      for (const [fact, value] of Object.entries(facts)) {
+        expect(CHOICES[FIELD[fact as keyof typeof FIELD]].map(([choice]) => Number(choice)), fact).toContain(value)
+      }
+    }
+  })
+
   it('shows one thing that is different now, and a question for the doctor', () => {
     expect(changesNow(state, now).map(({ signal, days }) => [signal, days])).toEqual([['stool', 3]])
     expect(questionFor(state, now)).toMatchObject({ rule: 2, about: 'constipation' })
@@ -112,7 +122,7 @@ describe.each(Object.entries(TIMES))('Maya’s made-up record, opened %s', (_, n
       name: 'offer', sureness: 'close', options: [{ cause: 'constipation', reasons: [before] }, { cause: 'toilet' }],
     })
     expect(offerFor({ daysSinceStool: 3 })).toMatchObject({
-      name: 'offer', sureness: 'good', options: [{ cause: 'constipation', reasons: ['No stool logged for 3 days.', before] }],
+      name: 'offer', sureness: 'good', options: [{ cause: 'constipation', reasons: ['No stool logged for 3 days or more.', before] }],
     })
   })
 })

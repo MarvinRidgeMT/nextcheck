@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { SIGNS, SIGNS_SOURCE, type Sign } from '../words'
 import { Screen } from './Screen'
 
@@ -10,12 +11,18 @@ interface Props {
 }
 
 export function RedFlags({ busy, onAnswer, onCancel, onGetHelp }: Props) {
+  const bar = (
+    <div className="call-bar">
+      <p>{SIGNS.length} signs. Scroll to see them all.</p>
+      <a className="call" href="tel:911">Call 911</a>
+    </div>
+  )
   return (
-    <Screen title="Is any of this happening now?" isAlert onGetHelp={onGetHelp}>
+    <Screen title="First, is any of this happening?" isAlert onGetHelp={onGetHelp} actions={bar}>
       <p>Tap the first one you see.</p>
       <SignList title="Call 911 for these" action="call" busy={busy} onAnswer={onAnswer} />
       <SignList title="Emergency room, or call 911" action="go" busy={busy} onAnswer={onAnswer} />
-      <button type="button" className="main huge" disabled={busy} onClick={() => onAnswer('none')}>None of these</button>
+      <button type="button" className="huge" disabled={busy} onClick={() => onAnswer('none')}>None of these</button>
       <p className="quiet">
         This list is about children only. For an adult, don’t rely on it: if you are worried, call 911 or your local
         emergency number.
@@ -34,7 +41,7 @@ function SignList({ title, action, busy, onAnswer }: ListProps) {
       <h2>{title}</h2>
       <ul className="signs">
         {SIGNS.filter((sign) => sign.action === action).map(({ id, text }) => (
-          <li key={id}><button type="button" disabled={busy} onClick={() => onAnswer(id)}>{text}</button></li>
+          <li key={id}><button type="button" disabled={busy} onClick={() => onAnswer(id)}>{text}<ChevronRight /></button></li>
         ))}
       </ul>
     </section>

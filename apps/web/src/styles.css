@@ -40,6 +40,7 @@ svg { flex: none; }
 
 .app { display: flex; flex-direction: column; min-height: 100svh; }
 main, form, section { display: flex; flex-direction: column; gap: var(--gap); }
+main > form { flex: 1; } /* so its bar is at the bottom of a tall screen */
 main {
   flex: 1;
   width: 100%;
@@ -57,6 +58,7 @@ h2 { font-size: 1.3125rem; font-weight: 750; line-height: 1.2; }
 .how { font-size: 1.25rem; line-height: 1.35; }
 .quiet { color: var(--quiet); }
 .app [role='status']:empty { margin-top: calc(-1 * var(--gap)); } /* waiting for something to say, so it takes no room */
+.note { display: block; margin-top: 0.5rem; font-size: 1.25rem; font-weight: 400; line-height: 1.3; letter-spacing: 0; }
 .plan { white-space: pre-line; }
 
 /* Whose record this is, and the way to help. Stays at the top, with the note about saving under it. */
@@ -230,9 +232,25 @@ main > a:not(.call) { color: var(--ink); display: flex; align-items: center; min
   .trail li { justify-content: flex-start; }
 }
 
-.signs { list-style: none; padding: 0; }
-.signs li + li { margin-top: 0.5rem; }
-.signs button { justify-content: flex-start; text-align: left; font-weight: 500; }
+.signs { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
+.signs li { margin: 0; border-bottom: 1px solid var(--rule); }
+.signs button {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  padding: 0.5rem 0;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  text-wrap: pretty;
+}
+.signs svg { color: var(--quiet); }
+.call-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem var(--gap); }
+.call-bar p { flex: 1 1 5.5rem; line-height: 1.25; text-wrap: balance; }
+.call-bar .call { flex: 0 1 auto; width: auto; padding-inline: 1.5rem; }
 
 .field { display: flex; flex-direction: column; gap: 0.375rem; font-weight: 700; }
 .field select, .field input, .field textarea, .field .quiet { font-weight: 400; }
@@ -258,9 +276,10 @@ textarea { resize: vertical; }
   border-top: 1px solid var(--rule);
 }
 .actions > button + button { margin-top: 0.625rem; }
-.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
-.answers > * { padding-inline: 0.5rem; }
-.answers > :nth-child(3) { grid-column: 1 / -1; }
+.answers, .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+.picks { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7rem, 40%)), 1fr)); } /* two side by side, or one when zoomed in */
+.answers > *, .picks > * { padding-inline: 0.5rem; }
+.answers > :nth-child(3), .picks > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 /* Held sideways or zoomed in, there is no room for buttons that stay put. */
 @media (max-height: 30rem) {
@@ -271,9 +290,44 @@ textarea { resize: vertical; }
   .head:has(> .demo) > .band { position: sticky; top: 0; z-index: 2; }
 }
 
+/* Asks one thing before going on. Only this can be used while it is open. */
+dialog {
+  width: min(calc(100% - 2 * var(--gap)), 26rem);
+  max-width: none;
+  max-height: calc(100% - 1rem);
+  padding: 1.5rem var(--gap) var(--gap);
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  background: var(--page);
+  color: var(--ink);
+}
+dialog > * + * { margin-top: 0.75rem; }
+dialog > p + button { margin-top: 1.25rem; }
+dialog::backdrop { background: rgb(18 18 43 / 0.6); }
+:root:has(dialog[open]) { overflow: hidden; }
+/* Zoomed in, both answers still have to be on the screen. */
+@media (max-height: 24rem), (max-width: 15rem) {
+  dialog { width: calc(100% - 1rem); padding: 0.5rem; }
+  dialog h2 { font-size: 1.0625rem; }
+  dialog button { padding-inline: 0.25rem; }
+  dialog > * + *, dialog > p + button { margin-top: 0.375rem; }
+}
+/* Zoomed in, long words still have to fit on a line. */
+@media (max-width: 15rem) {
+  h1 { font-size: 13vw; }
+  h2 { font-size: 1.0625rem; }
+  .signs svg { display: none; }
+}
+
 /* A picked answer has a tick as well as a colour. */
 .choice[aria-pressed='true'] { background: var(--mist); border-color: var(--ink); }
 .choice[aria-pressed='true']::before { content: '✓' / ''; }
+/* In the corner here, so that picking an answer doesn't move the others. */
+.picks .choice { position: relative; }
+.picks .choice[aria-pressed='true']::before { position: absolute; top: 0; left: 0.25rem; font-size: 0.875em; }
+@media (max-width: 15rem) {
+  .picks .choice[aria-pressed='true']::before { position: static; }
+}
 
 .normal { display: grid; gap: 0.75rem; margin: 0; }
 .normal dt { font-weight: 700; }

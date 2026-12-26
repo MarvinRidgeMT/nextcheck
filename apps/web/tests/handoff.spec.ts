@@ -1,6 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { test as base, expect, type Browser, type Page } from '@playwright/test'
-import { button, fillInName, openAbout, openMore, savedEvents, SHARE, START, startCheck, startEpisode, title, UPSET } from './helpers'
+import {
+  answerTo, button, fillInName, openAbout, openMore, PAIN, savedEvents, SHARE, SHOW_FIRST, SIGNS_TITLE, START,
+  startCheck, startEpisode, title, UPSET,
+} from './helpers'
 
 // Two phones are two browser contexts: they share nothing but the server.
 // The server allows 10 joins a minute from one address, so keep joins in this file below that.
@@ -225,7 +228,7 @@ test('two searches started offline become one, and an emergency sign shows on bo
     await expect(button(phone, 'They have help now')).toBeVisible()
   }
   await button(a, 'I picked that by mistake').click()
-  await expect(title(a)).toHaveText('Is any of this happening now?')
+  await expect(title(a)).toHaveText(SIGNS_TITLE)
   await goOffline(false)
   await expect(title(a)).toHaveText('Get help', { timeout: 10_000 })
   await same()
@@ -259,7 +262,7 @@ test('two searches started offline become one, and an emergency sign shows on bo
     await button(b, 'They have help now').click()
     await expect(button(b, UPSET)).toBeVisible()
     // After "by mistake", phone A is asked the signs again.
-    await expect(title(a)).toHaveText('Is any of this happening now?', { timeout: 10_000 })
+    await expect(title(a)).toHaveText(SIGNS_TITLE, { timeout: 10_000 })
     await a.reload()
     await expect(button(a, UPSET)).toBeVisible()
   }
@@ -307,10 +310,10 @@ test('joining keeps Get help open, loses nothing unsent, and keeps facts typed i
   await test.step('pain signs are kept when the other phone starts first', async () => {
     await button(a, UPSET).click()
     await button(a, 'None of these').click()
-    await a.getByLabel('Are they showing their own signs of pain?').selectOption('yes')
+    await answerTo(a, PAIN, 'Yes').click()
     await startEpisode(b)
     await expect.poll(async () => (await savedEvents(a)).some(({ type }) => type === 'episodeStarted'), { timeout: 10_000 }).toBe(true)
-    await button(a, 'Show the next check').click()
+    await button(a, SHOW_FIRST).click()
     await expect(button(a, START).first()).toBeVisible()
     expect((await savedEvents(a)).filter((event) => event.data.painSigns === true)).toHaveLength(1)
     expect(['Ears', 'Teeth and mouth', 'Fever or feeling ill']).toContain((await startCheck(a)).name)

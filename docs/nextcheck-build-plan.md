@@ -108,7 +108,7 @@ Starting numbers come from the test simulation. They are **our assumptions** and
 5. **Repeat.**
 
 ### Hard rules on top of the maths
-- **Red flags first.** Before any check: "Is any of this happening now?" Base the list on MedlinePlus "When to use the emergency room - child" (https://medlineplus.gov/ency/patientinstructions/000594.htm), link to it, and don't drop any item. Write it in our own words because the page's text may be copyrighted. That page is for children; find the adult page before offering the app for adults.
+- **Red flags first.** Before any check: "First, is any of this happening?" Base the list on MedlinePlus "When to use the emergency room - child" (https://medlineplus.gov/ency/patientinstructions/000594.htm), link to it, and don't drop any item. Write it in our own words because the page's text may be copyrighted. That page is for children; find the adult page before offering the app for adults.
 - **Pain guard.** A pain check must be done within the first two completed checks. If this person's own pain signs are showing, it goes first. "Couldn't try" doesn't count as done.
 - **Get-help banner.** Shows the family's plan when "something else" reaches 30%, or 30 minutes pass, or the list runs dry. The search stays open.
 - **Two helpers.** Starting a check reserves it for 5 minutes, so the second phone gets a different one.
