@@ -43,6 +43,7 @@ test('their normal, filled in with no network, shows up everywhere it is needed'
   await button(page, 'None of these').click()
   await expect(page.getByText('Their signs of pain: Holds her ear, Curls up.')).toBeVisible()
   await button(page, SHOW_FIRST).click()
+  await expect(button(page, START).first()).toBeVisible() // "About 2 hours" on the last screen looks like "About Maya"
 
   // In the middle of a search too, for someone who has just taken over.
   await openAbout(page)

@@ -16,7 +16,7 @@ A person who can't say "my ear hurts" shows it some other way, and each person d
 
 | Part | What the caregiver gets |
 |---|---|
-| **Find** | Tap "Something's wrong". After a question about emergency signs, the app gives one check at a time, with the reason. A second phone can join the same search and sees what was already tried. |
+| **Find** | Tap "A child is upset now". After a question about emergency signs, the app gives one check at a time, with the reason. A second phone can join the same search and sees what was already tried. |
 | **Know** | One screen with what is normal for this person: sleep, meals, signs of pain, what helps, the family's emergency plan. |
 | **Notice** | A few taps a day. The app says when something is different for this person. It never names an illness. |
 | **Learn** | Looks for things that often come before an upset, such as a short night. Most of the time it says there isn't enough data yet. |
@@ -26,11 +26,13 @@ All five work with no signal. Only sharing between phones needs the internet.
 
 ## Try it in two minutes
 
-1. Open the link above on a phone and tap **Something's wrong**.
-2. Tap **None of these**, then **Show the next check**.
+1. Open the link above on a phone and tap **Try it with Maya, a made-up child**. Her notes are made up too.
+2. Tap **Maya is upset now**, then **None of these**, then **Show the first check**.
 3. Start a check and tap **Didn't help**. The next check changes, and a pain check always comes early.
-4. Tap **Add another phone** and scan the code with a second phone. Both now show the same search. Tap **Done** to go back.
-5. Tap **Stop searching**, then **Yes, stop**. At the start, open **Lab: how we tested this**. It has three made-up people and all our test results, including where the app loses.
+4. Open **More**, tap **Stop searching**, then **Yes, stop**. Then open **How we tested this**. It has three made-up people and all our test results, including where the app loses.
+5. To try it with two phones, tap **Leave the demo**, then **A child is upset now**, **None of these** and **Show the first check**. Open **More**, tap **Share with another caregiver** and scan the code with the second phone. Both now show the same search.
+
+"Call 911" in the app is a real phone link, also in the demo.
 
 Please don't enter a real person's health details. This is a demo.
 
