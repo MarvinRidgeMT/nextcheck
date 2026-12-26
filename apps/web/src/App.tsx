@@ -132,6 +132,7 @@ function CurrentScreen({ busy, save, queue }: Omit<ReturnType<typeof useSave>, '
   const end = (reason: string, next: Detour = null, sawSigns = false) => save(async () => {
     await appendAll(endAll(reason, sawSigns))
     setPickedFlag(null)
+    if (reason !== 'mistake') setAnswers(UNKNOWN_ANSWERS) // a mistake goes back to the signs for the same upset
     setDetour(next)
   })
 
@@ -172,10 +173,14 @@ function CurrentScreen({ busy, save, queue }: Omit<ReturnType<typeof useSave>, '
     )
   }
   if (detour === 'redFlags' || view.name === 'redFlags') {
+    const cancel = () => {
+      setAnswers(UNKNOWN_ANSWERS)
+      setDetour(null)
+    }
     return (
       <RedFlags
         busy={busy} onAnswer={answerSigns} onGetHelp={openHelp}
-        onCancel={openEpisode ? undefined : () => setDetour(null)}
+        onCancel={openEpisode ? undefined : cancel}
       />
     )
   }
@@ -248,11 +253,7 @@ function CurrentScreen({ busy, save, queue }: Omit<ReturnType<typeof useSave>, '
       setCarriedOn(episodeId)
       setDetour('redFlags')
     }
-    const startAgain = () => {
-      setAnswers(UNKNOWN_ANSWERS)
-      return end('leftOpen', 'redFlags')
-    }
-    return <StillSame busy={busy} onNew={startAgain} onSame={carryOn} onGetHelp={openHelp} />
+    return <StillSame busy={busy} onNew={() => end('leftOpen', 'redFlags')} onSame={carryOn} onGetHelp={openHelp} />
   }
   if (view.name === 'calm') {
     const answerCalm = (stillCalm: boolean) => save(() => appendAll([

@@ -372,6 +372,33 @@ test('what was picked on the facts screen is kept when a search has started mean
   expect((await savedEvents(page)).at(-2)).toMatchObject({ type: 'episodeStarted', data: { facts: { daysSinceStool: 4 } } })
 })
 
+for (const [how, leave] of Object.entries({
+  'cancelling at the signs': async (page: Page) => { await button(page, 'Go back').click() },
+  'an emergency': async (page: Page) => {
+    await button(page, 'Choking').click()
+    await button(page, 'They have help now').click()
+  },
+})) test(`what was picked on the facts screen is not used for a later upset, after ${how}`, async ({ page, context }) => {
+  await page.goto('/')
+  await button(page, UPSET).click()
+  await button(page, 'None of these').click()
+  await page.getByLabel('Last poop').selectOption('4')
+  await button(page, 'Get help').click()
+  await button(page, 'Check the emergency signs again').click()
+  await leave(page)
+  await expect(button(page, UPSET)).toBeVisible()
+
+  const other = await context.newPage()
+  await other.goto('/')
+  await startEpisode(other)
+  await expect(button(page, START).first()).toBeVisible()
+  await button(page, 'Get help').click()
+  await button(page, 'Check the emergency signs again').click()
+  await button(page, 'None of these').click()
+  await expect(button(page, START).first()).toBeVisible()
+  expect(JSON.stringify(await savedEvents(page))).not.toContain('daysSinceStool')
+})
+
 test('Get help stays open when an answer is still being saved', async ({ page }) => {
   await page.goto('/')
   await button(page, UPSET).click()
