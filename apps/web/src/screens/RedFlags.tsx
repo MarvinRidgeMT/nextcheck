@@ -24,8 +24,8 @@ export function RedFlags({ busy, onAnswer, onCancel, onGetHelp }: Props) {
       <SignList title="Emergency room, or call 911" action="go" busy={busy} onAnswer={onAnswer} />
       <button type="button" className="huge" disabled={busy} onClick={() => onAnswer('none')}>None of these</button>
       <p className="quiet">
-        This list is about children only. For an adult, don’t rely on it: if you are worried, call 911 or your local
-        emergency number.
+        NextCheck is for children only, for now. Adults come later, because their warning signs can be different. For an
+        adult, don’t rely on this list: if you are worried, call 911 or your local emergency number.
       </p>
       <a href={SIGNS_SOURCE} target="_blank" rel="noreferrer">Our wording, based on this MedlinePlus page</a>
       {onCancel && <button type="button" className="plain" onClick={onCancel}>Go back</button>}

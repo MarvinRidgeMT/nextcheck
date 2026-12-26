@@ -196,6 +196,7 @@ test('Welcome shows everything at 390x844, and both main buttons on a small phon
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await expect(page.getByText('NextCheck doesn’t diagnose.')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('For children only, for now.')).toBeInViewport({ ratio: 1 })
   await page.setViewportSize({ width: 320, height: 640 })
   for (const name of ['A child is upset now', 'Try it with Maya, a made-up child']) await expect(button(page, name)).toBeInViewport({ ratio: 1 })
 })

@@ -4,19 +4,19 @@
 
 Every `____` is a number we don't have yet. **Fill it from the final run, or cut the line. Never guess.**
 
-Keep this on screen in every app shot: **"Maya is a made-up person."**
+Keep this on screen in every app shot: **"Maya is a made-up child."**
 
 ## 0:00 to 0:22: The search changes its mind
 **Show:** the Next check screen. Tap Didn't help and a different check appears. Jump ahead: an earlier check comes back and this time it helps.
 
-> Maya can't tell us what's wrong. Her new aide met her this morning. NextCheck gives him one thing to check. It doesn't help, so the app changes its mind. Later, it asks for a second look at something he already tried. This time, that was it.
+> Maya is a child who can't speak, so she can't tell us what's wrong. Her new aide met her this morning. NextCheck gives him one thing to check. It doesn't help, so the app changes its mind. Later, it asks for a second look at something he already tried. This time, that was it.
 
 *Record a real run and change these words to match what the app does. Don't stage it.*
 
 ## 0:22 to 0:42: The problem
 **Show:** plain text on screen, with both sources.
 
-> In a study of 56 carers, no sign of distress pointed to one cause. And the person who knows Maya best may be gone. In 2024, turnover among US disability support staff was 37 percent.
+> In a study of 56 carers, no sign of distress pointed to one cause. And the person who knows Maya best may be gone. In 2024, turnover among US staff who support disabled adults was 37 percent.
 
 ## 0:42 to 0:57: KNOW
 **Show:** the Their normal screen.
@@ -54,7 +54,7 @@ Keep this on screen in every app shot: **"Maya is a made-up person."**
 ## 2:32 to 2:45: What it can't do
 **Show:** the app's home screen and the live link.
 
-> NextCheck doesn't diagnose, and it hasn't been tested with real caregivers. It gives the next person somewhere to start.
+> NextCheck is for children only, for now. Adults come later. It doesn't diagnose, and it hasn't been tested with real caregivers. It gives the next person somewhere to start.
 
 ---
 
@@ -79,5 +79,5 @@ Keep this on screen in every app shot: **"Maya is a made-up person."**
 **Don't say:** "the app beats caregivers", "pain found 9 minutes sooner", "the cause is usually medical", "faster handoffs", "HIPAA", or "nothing else does this". If asked, say "we found none that join these parts".
 
 ## Sources for the spoken facts (checked Dec 23, 2026)
-- Study of 56 carers and 25 patients: Regnard and others, 2007. https://doi.org/10.1111/j.1365-2788.2006.00875.x
-- 37% turnover, 2024, 26 states and DC: National Core Indicators. https://www.paproviders.org/national-core-indicators-shares-state-of-the-workforce-report
+- Study of 56 carers and 25 patients with severe communication difficulties, not children in particular: Regnard and others, 2007. https://doi.org/10.1111/j.1365-2788.2006.00875.x
+- 37% turnover, 2024, 26 states and DC, staff who support adults with intellectual and developmental disabilities: National Core Indicators. https://www.paproviders.org/national-core-indicators-shares-state-of-the-workforce-report

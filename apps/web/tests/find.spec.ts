@@ -123,6 +123,7 @@ test.describe('an emergency sign', () => {
   test('goes straight to Get help, with no check on offer', async ({ page }) => {
     await page.goto('/')
     await button(page, UPSET).click()
+    await expect(page.getByText('NextCheck is for children only, for now.')).toContainText('For an adult, don’t rely on this list')
     await expect(page.getByRole('link', { name: /MedlinePlus/ }))
       .toHaveAttribute('href', 'https://medlineplus.gov/ency/patientinstructions/000594.htm')
     await button(page, 'Choking').click()

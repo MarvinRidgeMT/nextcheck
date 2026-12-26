@@ -20,7 +20,7 @@ export function Welcome({ onStart, onSetUp, onGetHelp }: Props) {
         <button type="button" onClick={() => location.assign(DEMO_ADDRESS)}>Try it with Maya, a made-up child</button>
       </div>
       <button type="button" className="plain" onClick={onSetUp}>Set up a child’s page first</button>
-      <p className="quiet">NextCheck doesn’t diagnose. If you’re worried, get medical help.</p>
+      <p className="quiet">For children only, for now. NextCheck doesn’t diagnose. If you’re worried, get medical help.</p>
     </Screen>
   )
 }

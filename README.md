@@ -1,24 +1,26 @@
 # NextCheck
 
-When someone who can't speak is upset, NextCheck tells the person caring for them what to check next, and why.
+When a child who can't speak is upset, NextCheck tells the person caring for them what to check next, and why.
+
+It is for children only, for now. Adults come later, because their warning signs can be different.
 
 **Try it: https://nextcheck.deployxa.online** (made for a phone, no account needed)
 
 Built for GenHacks 2026, health track.
 
-> NextCheck is not a medical device and doesn't diagnose. It hasn't been tested with real caregivers. If you are worried about someone, call your local emergency number.
+> NextCheck is not a medical device and doesn't diagnose. It hasn't been tested with real caregivers. If you are worried about a child, call your local emergency number.
 
 ## The problem
 
-A person who can't say "my ear hurts" shows it some other way, and each person does it differently. In [a study of 56 carers and 25 patients](https://doi.org/10.1111/j.1365-2788.2006.00875.x), no sign of distress pointed to one cause. So the caregiver has to search, often without knowing what is normal for this person or what someone else already tried.
+A child who can't say "my ear hurts" shows it some other way, and each child does it differently. In [a study of 56 carers and 25 patients](https://doi.org/10.1111/j.1365-2788.2006.00875.x), no sign of distress pointed to one cause. (It covers people with severe communication difficulties, not children in particular.) So the caregiver has to search, often without knowing what is normal for this child or what someone else already tried.
 
 ## What it does
 
 | Part | What the caregiver gets |
 |---|---|
 | **Find** | Tap "A child is upset now". After a question about emergency signs, the app gives one check at a time, with the reason. A second phone can join the same search and sees what was already tried. |
-| **Know** | One screen with what is normal for this person: sleep, meals, signs of pain, what helps, the family's emergency plan. |
-| **Notice** | A few taps a day. The app says when something is different for this person. It never names an illness. |
+| **Know** | One screen with what is normal for this child: sleep, meals, signs of pain, what helps, the family's emergency plan. |
+| **Notice** | A few taps a day. The app says when something is different for this child. It never names an illness. |
 | **Learn** | Looks for things that often come before an upset, such as a short night. Most of the time it says there isn't enough data yet. |
 | **Tell** | One page for the doctor that ends in one clear question. A week later the app asks if anyone acted on it. |
 
@@ -77,7 +79,7 @@ Every starting number below is **our guess**, not patient data. They are all in 
 
 There are 13 causes, plus "something else", which starts at 15% and can't be checked. Each cause has a chance *p*, a time to check it *t*, and a chance *q* that the check finds and fixes it.
 
-1. **Start** with this person's own odds. The defaults count as 10 past upsets. Each cause that turned out to be right adds 0.8 of one, and that fades by half every 180 days.
+1. **Start** with this child's own odds. The defaults count as 10 past upsets. Each cause that turned out to be right adds 0.8 of one, and that fades by half every 180 days.
 2. **Add what is known**, such as the last meal or a fever. Each fact multiplies the chance of a cause by strength^0.7. The 0.7 stops related facts from counting twice in full. A fact nobody knows changes nothing.
 3. **Pick the highest p × q ÷ t**, the best chance of solving it per minute. This is a [known result for this kind of search](https://doi.org/10.1016/S0019-9958%2865%2990052-5) (Black, 1965). It is the best order when the numbers are right.
 4. **If it didn't help**, multiply *p* by (1 − *q*) and rescale everything. A check that often misses only drops a little, so it can come back for a second look.
@@ -95,7 +97,7 @@ Toilet comes first, even though hunger is more likely, because it is quicker to 
 ### Rules the maths can't override
 
 - Emergency signs are asked about before any check.
-- A pain check is always within the first two completed checks. If this person's own signs of pain are showing, it comes first.
+- A pain check is always within the first two completed checks. If this child's own signs of pain are showing, it comes first.
 - "Get help" and the family's plan appear when "something else" reaches 30%, after 30 minutes, or when no checks are left.
 
 ### How sure it sounds
@@ -144,7 +146,7 @@ How often the app finds a strong link that is really there. Strong means one thi
 ## What it can't do
 
 - **It hasn't been tested with real caregivers.** We don't know yet if it helps anyone.
-- **The list of emergency signs is about children only.** It covers [this MedlinePlus page](https://medlineplus.gov/ency/patientinstructions/000594.htm) in our own words. For an adult, don't rely on it.
+- **It is for children only, for now.** The list of emergency signs covers [this MedlinePlus page](https://medlineplus.gov/ency/patientinstructions/000594.htm) in our own words. Adults can have different warning signs, so for an adult, don't rely on it.
 - **It only knows 13 causes.** If the cause is something else, the app mostly notices because 30 minutes have passed.
 - **The server still sees when events happen and how many there are.** It just can't read them.
 - **The record on the phone is protected only by the phone's own lock.** If every phone is lost, the record is gone. There is no backup.

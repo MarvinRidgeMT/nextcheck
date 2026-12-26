@@ -19,7 +19,7 @@ openStore().then(
       <main>
         <h1>NextCheck can’t open its storage</h1>
         <p>Private browsing or a full phone can cause this. Open it in a normal window and try again.</p>
-        <p>If you are worried about someone, don’t wait.</p>
+        <p>If you are worried about a child, don’t wait.</p>
         <a className="call" href="tel:911">Call 911</a>
       </main>,
     )
