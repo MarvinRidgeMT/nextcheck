@@ -1,6 +1,8 @@
 import { Dexie, liveQuery, type Table } from 'dexie'
 import { checkEvent, replay, tick, timeOf, type Event, type EventData, type EventType, type State } from 'log'
 import { useSyncExternalStore } from 'react'
+import { isDemo, isDemoStart } from './demo'
+import { mayasEvents } from './maya'
 import { syncSoon } from './sync'
 
 // Everything is saved on this phone first. The screens only ever see `State`, rebuilt from the saved events.
@@ -17,7 +19,8 @@ interface Settings {
 }
 export type Membership = Pick<Settings, 'deviceId' | 'circleId'> & { shared: Shared }
 
-const db = new Dexie('nextcheck') as Dexie & {
+/** The demo has a database of its own, picked before anything is opened, so nothing in it can touch a real record. */
+const db = new Dexie(isDemo ? 'nextcheck-demo' : 'nextcheck') as Dexie & {
   log: Table<Event, string>
   phone: Table<Settings, string>
   /** Ids of events the server doesn't have yet. */
@@ -42,17 +45,40 @@ const listeners = new Set<() => void>()
 
 /** Loads the record. Call once, before the first screen, so an open episode shows at once. */
 export async function openStore(): Promise<void> {
-  await db.transaction('rw', db.phone, async () => {
-    if (await db.phone.get('me')) return
-    await db.phone.add({
-      key: 'me', deviceId: crypto.randomUUID(), circleId: crypto.randomUUID(), clockOffset: 0,
+  if (isDemo) await openDemo()
+  else {
+    await db.transaction('rw', db.phone, async () => {
+      if (!(await db.phone.get('me'))) await db.phone.add(newPhone())
     })
-  })
+  }
   show(await load())
   // Also hears about events saved by another tab.
   liveQuery(load).subscribe({ next: show, error: console.error })
   // Without this the browser may delete the record when the phone is low on space.
-  navigator.storage?.persist?.().catch(console.error)
+  if (!isDemo) navigator.storage?.persist?.().catch(console.error)
+}
+
+const newPhone = (): Settings =>
+  ({ key: 'me', deviceId: crypto.randomUUID(), circleId: crypto.randomUUID(), clockOffset: 0 })
+
+/**
+ * Fills the demo's database with Maya, over whatever was done in it before. The new record has a new id,
+ * so another tab with the demo open shows it too.
+ */
+async function openDemo(): Promise<void> {
+  if (!isDemo) throw new Error('This would empty a real record')
+  await db.transaction('rw', db.phone, db.log, db.unsent, async () => {
+    if (!isDemoStart() && await db.phone.get('me')) return
+    const maya = newPhone()
+    const { deviceId, circleId } = maya
+    await Promise.all([db.phone.clear(), db.log.clear(), db.unsent.clear()])
+    await db.phone.add(maya)
+    let clock = ''
+    await db.log.bulkAdd(mayasEvents(Date.now()).map(({ at, type, data }) => {
+      clock = tick(clock, deviceId, at)
+      return checkEvent({ id: crypto.randomUUID(), circleId, deviceId, clock, type, data })
+    }))
+  })
 }
 
 interface Saved { me: Settings; events: Event[] }

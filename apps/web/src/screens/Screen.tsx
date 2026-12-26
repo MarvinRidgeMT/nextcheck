@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { isDemo } from '../demo'
 
 export const APP_NAME = 'NextCheck'
 
@@ -28,6 +29,7 @@ export function Screen({ title, band, isAlert = false, onGetHelp, actions, child
           <p className="who">{band ?? (name || 'No name yet')}</p>
           {onGetHelp && <button type="button" className="help" onClick={onGetHelp}>Get help</button>}
         </header>
+        {isDemo && <p className="demo">Maya is made up. <a href="/">Leave the demo</a></p>}
         {saveFailed && (
           <p role="alert" className="error save-error">
             This phone couldn’t save that. Try again. If you are worried, don’t wait: get help.
@@ -69,5 +71,7 @@ export function showCheck(): void {
   const first = find('.search .banner') ?? (actions ? null : find('.trail li:last-child')) ?? check
   // Offsets, not what is drawn right now, because the check may still be sliding into place.
   const past = check.offsetTop + check.offsetHeight - bottom
-  if (past > 0) scrollTo(0, Math.min(past, first.offsetTop - (find('.head')?.offsetHeight ?? 0)))
+  // On a short screen in the demo only the band stays in place, and `.head` has no height.
+  const head = find('.head')?.offsetHeight || find('.band')?.offsetHeight || 0
+  if (past > 0) scrollTo(0, Math.min(past, first.offsetTop - head))
 }

@@ -1,13 +1,32 @@
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
+import { isDemo } from '../demo'
 import { createInvite } from '../sync'
 import { Screen } from './Screen'
 import { SHARE } from './Sharing'
 
 type Progress = { name: 'making' } | { name: 'failed' } | { name: 'ready'; link: string; code: string }
 
-/** Lets one more phone into this record, with a code to scan or a link to send. */
-export function Invite({ onDone, onGetHelp }: { onDone: () => void; onGetHelp: () => void }) {
+interface Props { onDone: () => void; onGetHelp: () => void }
+
+/** Lets one more phone into this record, with a code to scan or a link to send. The demo only says how it works. */
+export function Invite(props: Props) {
+  return isDemo ? <SharingIsOff {...props} /> : <MakeInvite {...props} />
+}
+
+function SharingIsOff({ onDone, onGetHelp }: Props) {
+  return (
+    <Screen
+      title={SHARE} onGetHelp={onGetHelp}
+      actions={<button type="button" className="main" onClick={onDone}>Done</button>}
+    >
+      <p className="lead">Sharing is off in the demo.</p>
+      <p>With a real child, this shows a code for the other phone to scan. Then both phones see what’s been tried.</p>
+    </Screen>
+  )
+}
+
+function MakeInvite({ onDone, onGetHelp }: Props) {
   const [progress, setProgress] = useState<Progress>({ name: 'making' })
   const [attempt, setAttempt] = useState(1)
 

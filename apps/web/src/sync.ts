@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import {
   joinRecord, markSent, membership, nextToSend, saveReceived, shareRecord, type Membership, type Shared,
 } from './db'
+import { isDemo } from './demo'
 import { linkFor, type Invitation } from './link'
 
 // Sends this phone's events and fetches everyone else's. The server only ever gets scrambled events.
@@ -50,7 +51,7 @@ export function startSync(): void {
 
 /** Syncs as soon as possible. Never throws. */
 export function syncSoon(): void {
-  void sync()
+  if (!isDemo) void sync()
 }
 
 let running: Promise<void> | null = null
@@ -197,7 +198,9 @@ export class Refused extends Error {
   }
 }
 
+/** Every request to the server goes through here. */
 async function call<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
+  if (isDemo) throw new Error('The demo never talks to the server')
   const response = await fetch(path, {
     method,
     headers: {

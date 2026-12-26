@@ -26,7 +26,9 @@
   background: var(--page);
   scroll-padding: 5.5rem 0 9.5rem; /* keeps a focused field clear of the band and the bottom buttons */
 }
+:root:has(.demo) { scroll-padding-top: 8.75rem; }
 :root:has(.save-error) { scroll-padding-top: 12rem; }
+:root:has(.demo ~ .save-error) { scroll-padding-top: 15.25rem; }
 
 *, ::before, ::after { box-sizing: border-box; }
 body { margin: 0; }
@@ -54,7 +56,6 @@ h2 { font-size: 1.3125rem; font-weight: 750; line-height: 1.2; }
 .lead { font-size: 1.25rem; line-height: 1.35; }
 .how { font-size: 1.25rem; line-height: 1.35; }
 .quiet { color: var(--quiet); }
-.app .choices > [role='status']:empty { margin-top: -0.625rem; }
 .app [role='status']:empty { margin-top: calc(-1 * var(--gap)); } /* waiting for something to say, so it takes no room */
 .plan { white-space: pre-line; }
 
@@ -75,6 +76,18 @@ h2 { font-size: 1.3125rem; font-weight: 750; line-height: 1.2; }
 .who { flex: 1 1 5rem; min-width: 0; overflow: hidden; font-size: 1.375rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .help { flex: none; width: auto; min-height: 56px; border-color: var(--red); background: #ffffff; color: var(--red); }
 .band :focus-visible { outline-color: currentColor; }
+/* Under the band on every screen of Maya's demo. */
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  padding: 0 max(var(--gap), calc((100% - var(--column)) / 2 + var(--gap)));
+  background: var(--page);
+  border-bottom: 1px solid var(--rule);
+}
+.demo a { display: flex; align-items: center; min-height: 56px; color: inherit; font-weight: 700; text-underline-offset: 0.2em; }
 .band .help:focus-visible { outline-color: var(--on-sun); }
 .band.alert .help:focus-visible { outline-color: #ffffff; }
 
@@ -210,6 +223,7 @@ main > a:not(.call) { color: var(--ink); display: flex; align-items: center; min
 
 /* Too narrow for a column of marks beside big words. */
 @media (max-width: 359px) {
+  .demo { column-gap: 0.25rem; font-size: 18px; } /* one line, so it stays slim */
   .now:has(> .mark) { padding-left: var(--gap); }
   .now > .choose { padding-left: 0; }
   .now .mark { position: static; }
@@ -251,6 +265,10 @@ textarea { resize: vertical; }
 /* Held sideways or zoomed in, there is no room for buttons that stay put. */
 @media (max-height: 30rem) {
   .actions, .choices { position: static; }
+  /* In the demo only the band stays. The strip is at the top of the page. */
+  :root:has(.demo) { scroll-padding: 7rem 0 1rem; }
+  .head:has(> .demo) { display: contents; }
+  .head:has(> .demo) > .band { position: sticky; top: 0; z-index: 2; }
 }
 
 /* A picked answer has a tick as well as a colour. */
@@ -283,7 +301,9 @@ td { font-variant-numeric: tabular-nums; font-weight: 700; }
   .lead { font-size: 1.125rem; }
   .quiet { font-size: 1rem; }
   li + li { margin-top: 0; }
-  .head, .actions, .screen-only, button { display: none; }
+  .band, .save-error, .demo a, .actions, .screen-only, button { display: none; }
+  .head { position: static; }
+  .demo { padding: 0; border: 0; font-weight: 700; } /* a page about Maya must not pass for a real one */
   .question { padding: 0.5rem; border: 1.5pt solid #000; border-radius: 0; }
   .checks { columns: 2; }
   .normal { gap: 0.125rem; }

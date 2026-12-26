@@ -106,17 +106,45 @@ export async function expectClearOfBand(page: Page, what: Locator) {
 
 export interface SavedEvent { id: string; clock: string; type: string; data: Record<string, unknown> }
 
+/** Opens Maya's demo the way a stranger would. */
+export async function openDemo(page: Page) {
+  await page.goto('/')
+  await button(page, 'Try it with Maya, a made-up child').click()
+  await expect(title(page)).toHaveText('How is Maya today?')
+}
+
+export const DEMO = 'nextcheck-demo'
+
 /** What is really stored on the phone, oldest first. */
-export function savedEvents(page: Page): Promise<SavedEvent[]> {
-  return page.evaluate(() => new Promise<SavedEvent[]>((resolve, reject) => {
-    const opening = indexedDB.open('nextcheck')
+export function savedEvents(page: Page, database = 'nextcheck'): Promise<SavedEvent[]> {
+  return page.evaluate((name) => new Promise<SavedEvent[]>((resolve, reject) => {
+    const opening = indexedDB.open(name)
     opening.onerror = () => reject(opening.error)
     opening.onsuccess = () => {
       const all = opening.result.transaction('log').objectStore('log').index('clock').getAll()
       all.onerror = () => reject(all.error)
       all.onsuccess = () => { opening.result.close(); resolve(all.result) }
     }
-  }))
+  }), database)
+}
+
+/** Every table of a database, exactly as stored. */
+export function everythingIn(page: Page, database = 'nextcheck'): Promise<string> {
+  return page.evaluate((name) => new Promise<string>((resolve, reject) => {
+    const opening = indexedDB.open(name)
+    opening.onerror = () => reject(opening.error)
+    opening.onsuccess = () => {
+      const tables = [...opening.result.objectStoreNames]
+      const reading = opening.result.transaction(tables)
+      const all = tables.map((table) => [table, reading.objectStore(table).getAll()] as const)
+      reading.onerror = () => reject(reading.error)
+      reading.oncomplete = () => {
+        const version = opening.result.version
+        opening.result.close()
+        resolve(JSON.stringify([version, ...all.map(([table, { result }]) => [table, result])]))
+      }
+    }
+  }), database)
 }
 
 export const typesOf = (events: SavedEvent[]) => events.map((event) => event.type)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { keepClockUp, now, thisCircle } from './db'
+import { isDemo } from './demo'
 import { readLink, type Invitation } from './link'
 
 const REFRESH_EVERY = 5_000
@@ -88,6 +89,8 @@ export function useInvitation(): [Invitation | null, () => void] {
 function newInvitation(): Invitation | null {
   const invitation = readLink(location.hash)
   // The link holds the key, so don't leave it in the address bar.
-  if (invitation) history.replaceState(null, '', location.pathname)
+  if (invitation) history.replaceState(null, '', location.pathname + location.search)
+  // The demo isn't a real record, so nobody can join one from there.
+  if (isDemo) return null
   return invitation?.circleId === thisCircle() ? null : invitation
 }

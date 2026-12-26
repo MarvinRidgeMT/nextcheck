@@ -38,7 +38,7 @@ Keep this on screen in every app shot: **"Maya is a made-up person."**
 > For the doctor, one page: what's normal, what changed, what was tried, and one clear question. A week later, the app asks: did anyone act on this?
 
 ## 1:52 to 2:07: NOTICE and LEARN
-**Show:** daily taps, then "Try the pattern finder" on the Lab page (Maya, then Ana). **Label: "Made-up data."** The page says so too.
+**Show:** daily taps, then "Try the pattern finder" on the Lab page (Rosa, then Ana). **Label: "Made-up data."** The page says so too.
 
 > Quick daily taps show when something is different for her. Over time, the app looks for repeating links. Most of the time it says: not enough data yet.
 

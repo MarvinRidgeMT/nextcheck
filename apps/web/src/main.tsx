@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { openStore } from './db'
+import { isDemo } from './demo'
 import { startSync } from './sync'
 import '@fontsource-variable/atkinson-hyperlegible-next'
 import './styles.css'
@@ -10,7 +11,7 @@ const root = createRoot(document.getElementById('root')!)
 openStore().then(
   () => {
     root.render(<App />)
-    startSync()
+    if (!isDemo) startSync()
   },
   (error: unknown) => {
     console.error(error)

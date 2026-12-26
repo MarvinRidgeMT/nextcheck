@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  ABOUT, button, expectClearOfBand, fillInName, NINE_AM, openMore, SHARE, START, startCheck, startEpisode, title, UPSET,
+  ABOUT, button, expectClearOfBand, fillInName, NINE_AM, openDemo, openMore, SHARE, START, startCheck, startEpisode, title, UPSET,
 } from './helpers'
 
 /** Section 6: usable with one hand. Lists everything on the screen that is too small or runs off the side. */
@@ -96,6 +96,46 @@ test('every screen has big buttons and big text, also on a narrow phone', async 
   await check('Left open for hours')
 })
 
+test('every demo screen has big buttons and big text, also on a narrow phone', async ({ page }) => {
+  await page.clock.install({ time: NINE_AM })
+  await page.setViewportSize({ width: 320, height: 640 })
+  const check = async (screen: string) => expect(await problems(page), screen).toEqual([])
+  await openDemo(page)
+  await check('Home in the demo')
+  expect((await page.locator('.demo').boundingBox())!.height, 'the strip is one line').toBeLessThanOrEqual(58)
+  for (const [name, heading, back] of [
+    ['Today’s log', 'Today’s log', 'Done'], ['About Maya', 'About Maya', 'Back'], ['Page for the doctor', 'For the doctor: Maya', 'Back'],
+    ['Patterns', 'Patterns', 'Back'], ['How we tested this', 'How we tested this', 'Back'],
+  ] as const) {
+    await button(page, name).click()
+    await expect(title(page)).toHaveText(heading)
+    await check(`${heading} in the demo`)
+    await button(page, back).last().click()
+  }
+  await button(page, SHARE).click()
+  await expect(page.getByText('Sharing is off in the demo')).toBeVisible()
+  await check('Sharing is off')
+  await button(page, 'Done').click()
+  await button(page, UPSET).click()
+  await expect(title(page)).toHaveText('Is any of this happening now?')
+  await check('Red flags in the demo')
+  await button(page, 'Get help').click()
+  await expect(title(page)).toHaveText('Get help')
+  await check('Get help in the demo')
+  await button(page, 'Back').click()
+  await button(page, 'None of these').click()
+  await check('Facts in the demo')
+  await button(page, 'Show the next check').click()
+  await expect(title(page)).toHaveText('Two good options')
+  await check('Offer in the demo')
+  await startCheck(page)
+  await check('Check in the demo')
+  await expectClearOfBand(page, title(page))
+  await button(page, 'Helped').click()
+  await expect(title(page)).toHaveText('Good. Now wait 10 minutes.')
+  await check('Waiting in the demo')
+})
+
 test('Welcome shows everything at 390x844, and both main buttons on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -139,6 +179,37 @@ test('zoomed in to 200%, the name still shows and nothing scrolls sideways', asy
     await expect(name).toHaveText('Maya')
     expect(await name.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
+test('zoomed in, the demo leaves most of the screen for the check, and Get help stays', async ({ page }) => {
+  await page.setViewportSize({ width: 160, height: 320 })
+  await openDemo(page)
+  await expect(page.locator('.demo')).toBeInViewport()
+  await startEpisode(page)
+  await startCheck(page)
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await expect(button(page, 'Get help')).toBeInViewport({ ratio: 1 })
+  const covered = await page.evaluate(() => {
+    const stuck = [...document.querySelectorAll('.head, .band, .demo')].map((one) => one.getBoundingClientRect().bottom)
+    return Math.max(...stuck)
+  })
+  expect(covered).toBeLessThan(320 / 2)
+})
+
+test('on a short screen, the demo’s band never lies over the next check', async ({ page }) => {
+  await openDemo(page)
+  for (const [width, height] of [[160, 320], [740, 330]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/?demo')
+    await startEpisode(page)
+    const clear = async () => {
+      const [band, heading] = [await page.locator('.band').boundingBox(), await title(page).boundingBox()]
+      expect(heading!.y, `${width}x${height}`).toBeGreaterThanOrEqual(band!.y + band!.height)
+    }
+    await clear()
+    await startCheck(page)
+    await clear()
   }
 })
 

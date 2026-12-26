@@ -2,7 +2,8 @@ import { seededRandom, type Daily } from 'engine'
 import { replay, type EpisodeRecord, type State } from 'log'
 import { dayOf } from './days'
 
-// MADE-UP PEOPLE for the Lab. Nobody here is real, and none of this is ever saved in the shared record.
+// MADE-UP PEOPLE for the Lab. Not the Maya of the demo, who has her own record in maya.ts.
+// Nobody here is real, and none of this is ever saved in the shared record.
 
 export interface MadeUp { name: string; about: string; state: State; now: number }
 
@@ -14,7 +15,7 @@ interface Recipe { days: number; seed: number; afterNoStool: number; otherwise: 
 
 export const MADE_UP: MadeUp[] = [
   {
-    name: 'Maya', about: 'We made her upsets follow days without a poop, to see if the app finds it.',
+    name: 'Rosa', about: 'We made her upsets follow days without a poop, to see if the app finds it.',
     ...record({ days: 150, seed: 3, afterNoStool: 0.9, otherwise: 0.1 }),
   },
   {
@@ -22,7 +23,7 @@ export const MADE_UP: MadeUp[] = [
     ...record({ days: 150, seed: 1, afterNoStool: 0.2, otherwise: 0.2 }),
   },
   {
-    name: 'Ana', about: 'She has the same link as Maya, but only 30 days are saved.',
+    name: 'Ana', about: 'She has the same link as Rosa, but only 30 days are saved.',
     ...record({ days: 30, seed: 3, afterNoStool: 0.9, otherwise: 0.1 }),
   },
 ]
