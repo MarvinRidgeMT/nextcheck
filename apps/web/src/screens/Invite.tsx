@@ -2,11 +2,12 @@ import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import { createInvite } from '../sync'
 import { Screen } from './Screen'
+import { SHARE } from './Sharing'
 
 type Progress = { name: 'making' } | { name: 'failed' } | { name: 'ready'; link: string; code: string }
 
 /** Lets one more phone into this record, with a code to scan or a link to send. */
-export function Invite({ onDone }: { onDone: () => void }) {
+export function Invite({ onDone, onGetHelp }: { onDone: () => void; onGetHelp: () => void }) {
   const [progress, setProgress] = useState<Progress>({ name: 'making' })
   const [attempt, setAttempt] = useState(1)
 
@@ -25,7 +26,10 @@ export function Invite({ onDone }: { onDone: () => void }) {
 
   const again = () => setAttempt(attempt + 1)
   return (
-    <Screen title="Add another phone" actions={<button type="button" className="main" onClick={onDone}>Done</button>}>
+    <Screen
+      title={SHARE} onGetHelp={onGetHelp}
+      actions={<button type="button" className="main" onClick={onDone}>Done</button>}
+    >
       {progress.name === 'making' && <p role="status">Making a code…</p>}
       {progress.name === 'failed' && (
         <>

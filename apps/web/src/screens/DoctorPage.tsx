@@ -46,8 +46,8 @@ export function DoctorPage({ state, now, busy, answered, onAsk, onAnswer, onBack
       title={name ? `For the doctor: ${name}` : 'For the doctor'} onGetHelp={onGetHelp}
       actions={(
         <div className="answers">
-          <button type="button" className="main" onClick={onBack}>Back</button>
-          <button type="button" onClick={() => print()}>Print or save</button>
+          <button type="button" onClick={onBack}>Back</button>
+          <button type="button" className="main" onClick={() => print()}>Print or save</button>
         </div>
       )}
     >

@@ -5,6 +5,7 @@ import { dayOf } from '../days'
 import { appendAll, currentState, isThisRecord, now, thisCircle } from '../db'
 import { changedFields, draftOf, LONGEST_NAME, NO_EDITS, settle, type Draft, type Edits } from '../profile'
 import { CHECKS } from '../words'
+import { aboutTitle } from './Normal'
 import { HOURS_SLEPT, Pick, YES_NO } from './Pick'
 import { Screen } from './Screen'
 
@@ -82,7 +83,7 @@ export function EditNormal({ profile, form, queue, onDone, onGetHelp }: Props) {
 
   return (
     <Screen
-      title="Their normal" onGetHelp={onGetHelp}
+      title={aboutTitle('')} onGetHelp={onGetHelp}
       actions={(
         <button type="button" className="main" onClick={async () => { if (await saveDraft()) onDone() }}>Done</button>
       )}

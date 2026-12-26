@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { button, openOffline, savedEvents, seed, startEpisode, title } from './helpers'
+import { button, fillInName, openAbout, openOffline, savedEvents, seed, START, startEpisode, title, UPSET } from './helpers'
 
 // Everyone here is made up.
 // Late evening in North Carolina, when it is already tomorrow in London.
@@ -11,8 +11,13 @@ const group = (page: Page, name: string) => page.getByRole('group', { name })
 const tap = (page: Page, question: string, answer: 'Yes' | 'No') =>
   group(page, question).getByRole('button', { name: answer, exact: true })
 
+async function openToday(page: Page) {
+  await button(page, /^Today’s log/).click()
+  await expect(title(page)).toHaveText('Today’s log')
+}
+
 async function fillIn(page: Page) {
-  await button(page, 'Their normal').click()
+  await openAbout(page)
   await button(page, 'Fill this in').click()
   await page.getByLabel('First name or nickname').fill('Maya')
   await page.getByLabel('How do they show pain?').fill('Holds her ear\nCurls up')
@@ -27,23 +32,23 @@ test('their normal, filled in with no network, shows up everywhere it is needed'
   await openOffline(page, context)
   await fillIn(page)
   await button(page, 'Done').click()
-  await expect(title(page)).toHaveText('What’s normal for Maya')
+  await expect(title(page)).toHaveText('About Maya')
   await expect(page.getByText('Curls up')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Call Mum 555-010-0199' })).toHaveAttribute('href', 'tel:5550100199')
   await button(page, 'Back').click()
 
-  await button(page, 'Something’s wrong').click()
+  await button(page, UPSET).click()
   await button(page, 'None of these').click()
   await expect(page.getByText('Their signs of pain: Holds her ear, Curls up.')).toBeVisible()
   await button(page, 'Show the next check').click()
 
   // In the middle of a search too, for someone who has just taken over.
-  await button(page, 'Their normal').click()
+  await openAbout(page)
   await expect(page.getByText('Her blue blanket')).toBeVisible()
   await button(page, 'Get help').click()
   await expect(page.getByText('Call Mum first.')).toBeVisible()
   await button(page, 'Back to the checks').click()
-  await expect(button(page, /^Start: /).first()).toBeVisible()
+  await expect(button(page, START).first()).toBeVisible()
 })
 
 test('what the family said changes the search, and the app says why', async ({ page }) => {
@@ -52,7 +57,7 @@ test('what the family said changes the search, and the app says why', async ({ p
   await button(page, 'Done').click()
   await button(page, 'Back').click()
   await startEpisode(page)
-  await expect(button(page, 'Start: Teeth and mouth')).toBeVisible()
+  await expect(button(page, 'Check their mouth and teeth')).toBeVisible()
   await expect(page.getByText('The family says this has caused trouble before.')).toBeVisible()
 })
 
@@ -62,21 +67,25 @@ test('typing isn’t lost if the app is closed before Done', async ({ page }) =>
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect.poll(async () => (await savedEvents(page)).map(({ data }) => data.field)).toContain('phones')
   await page.reload()
-  await button(page, 'Their normal').click()
+  await openAbout(page)
   await expect(page.getByRole('link', { name: 'Call Mum 555-010-0199' })).toBeVisible()
 })
 
 test('four quick daily taps are all saved, under the date on this phone', async ({ page, context }) => {
   await context.clock.install({ time: EVENING })
   await openOffline(page, context)
+  await fillInName(page)
+  await openToday(page)
   await expect(tap(page, 'Are they their usual self today?', 'Yes')).toBeVisible()
   await page.evaluate(() => {
     for (const row of document.querySelectorAll('[role=group]')) row.querySelector('button')!.click()
   })
   await expect(page.locator('[aria-pressed=true]')).toHaveCount(4)
-  const events = await savedEvents(page)
+  const events = (await savedEvents(page)).filter(({ type }) => type !== 'profileSet')
   expect(events.map(({ data }) => data)).toEqual(['ate', 'drank', 'stool', 'same'].map((signal) => ({ date: '2026-12-24', signal, value: true })))
   await page.reload()
+  await expect(button(page, /^Today’s log/)).toContainText('4 of 5 answered')
+  await openToday(page)
   await expect(page.locator('[aria-pressed=true]')).toHaveCount(4)
 })
 
@@ -86,6 +95,7 @@ test('a change is flagged, becomes the question, and is followed up after 7 days
   await fillIn(page)
   await button(page, 'Done').click()
   await button(page, 'Back').click()
+  await openToday(page)
   for (const day of [1, 2, 3]) {
     await tap(page, 'Have they pooped today?', 'No').click()
     await expect(tap(page, 'Have they pooped today?', 'No')).toHaveAttribute('aria-pressed', 'true')
@@ -94,7 +104,10 @@ test('a change is flagged, becomes the question, and is followed up after 7 days
       await expect(page.locator('[aria-pressed=true]')).toHaveCount(0)
     }
   }
-  await expect(page.getByText('This is different for Maya: no stool, 3 days in a row.').first()).toBeVisible()
+  const change = page.getByText('This is different for Maya: no stool, 3 days in a row.').first()
+  await expect(change).toBeVisible()
+  await button(page, 'Done').click()
+  await expect(change).toBeVisible()
 
   await button(page, 'Page for the doctor').click()
   await expect(page.getByText('What could be behind this change?')).toBeVisible()
@@ -128,6 +141,7 @@ for (const [name, events] of Object.entries(records)) for (const colorScheme of 
 
     await page.emulateMedia({ media: 'print', colorScheme })
     await expect(page.getByRole('button')).toHaveCount(0)
+    await expect(page.locator('.band')).toBeHidden()
     await expect(page.getByRole('heading', { name: 'One question for you' })).toBeVisible()
     expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe('rgb(0, 0, 0)')
 
@@ -168,6 +182,8 @@ function full(helpful = CAUSES, lastLog = 0, sign = 'Made-up sign, described at 
 
 test('a daily tap can be taken back, and a new change never moves the buttons', async ({ page }) => {
   await page.goto('/')
+  await fillInName(page)
+  await openToday(page)
   const no = tap(page, 'Are they their usual self today?', 'No')
   await no.scrollIntoViewIfNeeded()
   const before = await no.boundingBox()
@@ -197,11 +213,11 @@ test('Get help comes back to the form, with everything that was typed', async ({
 
 test('an open form shows answers from elsewhere, and keeps them', async ({ page, context }) => {
   await page.goto('/')
-  await button(page, 'Their normal').click()
+  await openAbout(page)
   await button(page, 'Fill this in').click()
   const other = await context.newPage() // the same record, like another phone that shares it
   await other.goto('/')
-  await button(other, 'Their normal').click()
+  await openAbout(other)
   await button(other, 'Fill this in').click()
   await button(other, 'Teeth and mouth').click()
   await other.getByLabel('How do they show pain?').fill('Hums')
@@ -219,7 +235,7 @@ test('joining warns that a filled-in interview will be hidden', async ({ page })
   await page.goto('/')
   await fillIn(page)
   await button(page, 'Done').click()
-  await expect(title(page)).toHaveText('What’s normal for Maya')
+  await expect(title(page)).toHaveText('About Maya')
   await page.evaluate((hash) => { location.hash = hash }, `join=${crypto.randomUUID()}.${'x'.repeat(43)}.${'x'.repeat(43)}`)
   await expect(title(page)).toHaveText('Join this shared record?')
   await expect(page.getByText('This phone already has a record.')).toBeVisible()
@@ -241,7 +257,7 @@ function fullInWideLetters() {
 
 test('looking up a number in another app doesn’t join two numbers together', async ({ page }) => {
   await page.goto('/')
-  await button(page, 'Their normal').click()
+  await openAbout(page)
   await button(page, 'Fill this in').click()
   const phones = page.getByLabel('Phone numbers')
   await phones.pressSequentially('Mum 555-010-0199\n')
@@ -255,7 +271,7 @@ test('looking up a number in another app doesn’t join two numbers together', a
 
 test('Get help on an invitation goes back to the invitation', async ({ page }) => {
   await page.goto('/')
-  await button(page, 'Their normal').click()
+  await openAbout(page)
   await button(page, 'Fill this in').click()
   await button(page, 'Get help').click()
   await button(page, 'Back').click()

@@ -11,6 +11,8 @@ export const STALE_AFTER = 2 * 60 * 60_000
 
 /** What this person's history adds: their own starting odds, and why a cause got more likely. See `knownBefore`. */
 export interface Known { prior: Readonly<Odds>; reasons: Partial<Record<CauseId, string>> }
+/** What the engine says when no fact points to a check. It doesn't know this person's history, so don't show both. */
+export const NO_REASON = 'Nothing you entered points to this one. It’s our next best guess.'
 const NOTHING_KNOWN: Known = { prior: DEFAULT_PRIOR, reasons: {} }
 
 export interface Option { cause: CauseId; reasons: string[] }
@@ -133,7 +135,7 @@ function optionsFrom({ check, runnerUp, reasons, sureness }: Decision, ep: Episo
   if (check === null) return []
   const option = (cause: CauseId, why: string[]): Option => {
     const before = known.reasons[cause]
-    return { cause, reasons: before ? [...why, before] : why }
+    return { cause, reasons: before ? [...why.filter((reason) => reason !== NO_REASON), before] : why }
   }
   if (sureness !== 'close' || runnerUp === null) return [option(check, reasons)]
   // The engine explains only its first choice. "Couldn't try" hides that one without changing the odds.

@@ -12,8 +12,8 @@ export function Lab({ onBack, onGetHelp }: Props) {
   const results = useResults()
   return (
     <Screen
-      title="Lab: how we tested this" onGetHelp={onGetHelp}
-      actions={<button type="button" className="main" onClick={onBack}>Back</button>}
+      title="How we tested this" onGetHelp={onGetHelp}
+      actions={<button type="button" onClick={onBack}>Back</button>}
     >
       <p className="option"><strong>Simulated.</strong> The rates are our guesses, not patient data. No real person is in these results.</p>
       {results === 'loading' && <p role="status">Loading the results…</p>}

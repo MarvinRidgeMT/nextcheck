@@ -1,7 +1,7 @@
 import * as fc from 'fast-check'
-import { CATALOG, CAUSES, type Facts, type Tried } from 'engine'
+import { CATALOG, CAUSES, DEFAULT_PRIOR, type Facts, type Tried } from 'engine'
 import { describe, expect, it } from 'vitest'
-import { CLAIM_LASTS, openSearch, signsMeant, viewOf, type Offer } from './search'
+import { CLAIM_LASTS, NO_REASON, openSearch, signsMeant, viewOf, type Offer } from './search'
 import { episode, later, MINUTE, OTHER_PHONE, START, THIS_PHONE } from './testing'
 
 const LOUD: Facts = { loud: true }
@@ -47,6 +47,15 @@ describe('offering a check', () => {
       { cause: 'toilet', reasons: ['The last toilet trip or change was about 3 hours ago.'] },
       { cause: 'constipation', reasons: ['No stool logged for 4 days.'] },
     ])
+  })
+
+  it('says when nothing entered points to a check, unless this person’s own history does', () => {
+    const ep = episode({ tried: [{ cause: 'ear', result: 'didntHelp', at: START }] })
+    const plain = offerFor(ep, later(1)).options[0]!
+    expect(plain.reasons).toEqual([NO_REASON])
+    const known = { prior: DEFAULT_PRIOR, reasons: { [plain.cause]: 'It helped before.' } }
+    const view = viewOf(ep, THIS_PHONE, later(1), undefined, known)
+    expect(view).toMatchObject({ options: expect.arrayContaining([{ cause: plain.cause, reasons: ['It helped before.'] }]) })
   })
 
   it('does not offer a check another phone has just started', () => {

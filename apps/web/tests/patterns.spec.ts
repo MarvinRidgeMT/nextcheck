@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import saved from '../public/sim.json' with { type: 'json' }
-import { button, NINE_AM, openOffline, savedEvents, seed, startEpisode, title } from './helpers'
+import { button, fillInName, NINE_AM, openOffline, savedEvents, seed, startEpisode, title } from './helpers'
 
 // Everyone here is made up.
 const DAY = 86_400_000
@@ -36,6 +36,7 @@ async function open(page: Page, events: ReturnType<typeof linked>) {
 
 test('with an empty record it says there is not enough data', async ({ page }) => {
   await page.goto('/')
+  await fillInName(page)
   await button(page, 'Patterns').click()
   await expect(page.getByText('Not enough data yet.')).toBeVisible()
   await expect(page.getByText('So far: 0.')).toBeVisible()
@@ -92,7 +93,9 @@ test('if the phone can’t look for patterns, it says so, and the doctor page st
 
 test('the Lab works with no network, shows the saved results, and saves nothing', async ({ page, context }) => {
   await openOffline(page, context)
-  await button(page, 'Lab: how we tested this').click()
+  await fillInName(page)
+  const before = await savedEvents(page)
+  await button(page, 'How we tested this').click()
   await expect(page.getByText('not patient data. No real person')).toBeVisible()
   await expect(page.getByText('The app lost to both.')).toHaveCount(2)
   const quoted = saved.rows.find((row) => row.wrongness === 0.4)!
@@ -106,5 +109,5 @@ test('the Lab works with no network, shows the saved results, and saves nothing'
   await expect(page.getByText('No link stands out.')).toBeVisible()
   await button(page, 'Ana').click()
   await expect(page.getByText('Not enough data yet.')).toBeVisible()
-  expect(await savedEvents(page)).toEqual([])
+  expect(await savedEvents(page)).toEqual(before)
 })

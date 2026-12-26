@@ -12,7 +12,7 @@ export function Patterns({ state, now, onBack, onGetHelp }: Props) {
   return (
     <Screen
       title="Patterns" onGetHelp={onGetHelp}
-      actions={<button type="button" className="main" onClick={onBack}>Back</button>}
+      actions={<button type="button" onClick={onBack}>Back</button>}
     >
       <p>Does something often come before an upset? The app compares upset days with calm days near them.</p>
       <PatternResult found={found} counted={counted} />
@@ -25,7 +25,7 @@ export function Patterns({ state, now, onBack, onGetHelp }: Props) {
           })}
           {!suspects.some(({ id }) => id === 'shortNight') && <li>a short night, once somebody logs their sleep</li>}
         </ul>
-        <p>It needs the taps under Today. A day only counts as calm if somebody tapped Yes for “Are they their usual self today?” Missing taps are never read as “no”. What happened right after another upset isn’t compared, because that upset may be the reason.</p>
+        <p>It needs the answers in Today’s log. A day only counts as calm if somebody tapped Yes for “Are they their usual self today?” Missing taps are never read as “no”. What happened right after another upset isn’t compared, because that upset may be the reason.</p>
       </section>
     </Screen>
   )

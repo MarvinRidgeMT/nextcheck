@@ -29,7 +29,7 @@ export function explain(cause: CauseId, facts: Facts, { painGuard, secondLook, p
     ...(secondLook ? ['It was tried before. It can take more than one try.'] : []),
     ...supporting,
   ]
-  return reasons.length ? reasons : ['Of the checks open now, it looks like the best use of time.']
+  return reasons.length ? reasons : ['Nothing you entered points to this one. It’s our next best guess.']
 }
 
 function sentence(fact: keyof Facts, facts: Facts): string {

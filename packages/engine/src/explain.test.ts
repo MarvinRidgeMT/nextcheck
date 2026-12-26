@@ -23,7 +23,7 @@ describe('reasons', () => {
   it('never uses a fact that counts against the cause, or says nothing about it', () => {
     const facts: Facts = { daysSinceStool: 0, loud: true }
     expect(explain('constipation', facts, plain))
-      .toEqual(['Of the checks open now, it looks like the best use of time.'])
+      .toEqual(['Nothing you entered points to this one. It’s our next best guess.'])
   })
 
   it('puts the fact that raised the cause most first', () => {
@@ -36,7 +36,7 @@ describe('reasons', () => {
   it('mentions pain signs for a pain check only, in order of how much they raised it', () => {
     const signs = { ...plain, painSigns: true }
     expect(explain('teeth', {}, signs)).toEqual(['Their signs of pain are showing.'])
-    expect(explain('hunger', {}, signs)).toEqual(['Of the checks open now, it looks like the best use of time.'])
+    expect(explain('hunger', {}, signs)).toEqual(['Nothing you entered points to this one. It’s our next best guess.'])
     expect(explain('constipation', { daysSinceStool: 3 }, signs))
       .toEqual(['No stool logged for 3 days.', 'Their signs of pain are showing.'])
     expect(explain('ear', { feverC: 38.5 }, signs)[0]).toBe('Their signs of pain are showing.')

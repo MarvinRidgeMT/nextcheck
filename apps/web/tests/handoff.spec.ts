@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { test as base, expect, type Browser, type Page } from '@playwright/test'
-import { button, savedEvents, startCheck, startEpisode, title } from './helpers'
+import { button, fillInName, openAbout, openMore, savedEvents, SHARE, START, startCheck, startEpisode, title, UPSET } from './helpers'
 
 // Two phones are two browser contexts: they share nothing but the server.
 // The server allows 10 joins a minute from one address, so keep joins in this file below that.
@@ -24,9 +24,17 @@ const test = base.extend<{ a: Page; b: Page }>({
   },
 })
 
+/** A phone needs a record to share, and in the middle of a search this is under More. */
+async function openShare(page: Page) {
+  await expect(title(page)).toBeVisible()
+  if (await button(page, 'Set up a child’s page first').isVisible()) await fillInName(page)
+  if (await page.locator('details.more').isVisible()) await openMore(page)
+  await button(page, SHARE).click()
+}
+
 /** Makes an invite link on this phone, then goes back to where it was. */
 async function invite(page: Page): Promise<string> {
-  await button(page, 'Add another phone').click()
+  await openShare(page)
   await expect(page.getByRole('img', { name: 'Code to scan with the other phone' })).toBeVisible()
   const link = await page.getByLabel('Link').inputValue()
   await button(page, 'Done').click()
@@ -52,26 +60,26 @@ async function handOff(a: Page, b: Page) {
   await button(a, 'Didn’t help').click()
   const doing = await startCheck(a)
   await join(b, await invite(a))
-  await expect(tried(b)).toContainText(done)
+  await expect(tried(b)).toContainText(done.name)
   return { done, doing }
 }
 
 test('a second phone joins by link, sees what was tried and gets a different check', async ({ a, b }) => {
   const { doing } = await handOff(a, b)
-  await expect(button(b, `Start: ${doing}`)).toHaveCount(0)
+  await expect(button(b, new RegExp(`${START.source}${doing.title}$`))).toHaveCount(0)
 
   const other = await startCheck(b)
-  expect(other).not.toBe(doing)
+  expect(other.title).not.toBe(doing.title)
   await button(b, 'Didn’t help').click()
-  await expect(tried(a)).toContainText(other, { timeout: 10_000 })
-  await expect(title(a)).toHaveText(doing)
+  await expect(tried(a)).toContainText(other.name, { timeout: 10_000 })
+  await expect(title(a)).toHaveText(doing.title)
 
   // Someone who takes over can read what is normal for this person, filled in on the other phone.
-  await button(a, 'Their normal').click()
+  await openAbout(a)
   await button(a, 'Fill this in').click()
   await a.getByLabel('How do they show pain?').fill('Holds her ear')
   await button(a, 'Done').click()
-  await button(b, 'Their normal').click()
+  await openAbout(b)
   await expect(b.getByText('Holds her ear')).toBeVisible({ timeout: 10_000 })
 })
 
@@ -96,7 +104,8 @@ test('syncs within 10 seconds when the live connection is blocked', async ({ a, 
   for (const phone of [a, b]) await phone.context().routeWebSocket(/\/live$/, (socket) => socket.close())
   const { doing } = await handOff(a, b)
   await button(a, 'Didn’t help').click()
-  await expect(tried(b)).toContainText(doing, { timeout: 10_000 })
+  await expect(tried(b)).toContainText(doing.name, { timeout: 10_000 })
+  await openMore(b)
   await expect(b.getByText('Sharing is on.')).toBeVisible()
 
   // Events that arrive damaged can't be shown, so the app must not claim to be up to date.
@@ -118,7 +127,7 @@ test('the live connection alone is enough to bring news', async ({ a, b }) => {
   await b.addInitScript(() => { window.setInterval = (() => 0) as unknown as typeof setInterval })
   const { doing } = await handOff(a, b)
   await button(a, 'Didn’t help').click()
-  await expect(tried(b)).toContainText(doing, { timeout: 10_000 })
+  await expect(tried(b)).toContainText(doing.name, { timeout: 10_000 })
 })
 
 test('the server never gets the name or the key, and the other phone can read the name', async ({ a, b }) => {
@@ -171,11 +180,11 @@ test('a link works once, and a phone’s own record is kept apart', async ({ a, 
   await expect(b.getByText(/This phone already has a record/)).toBeVisible()
   await button(b, 'Join').click()
   await expect(tried(b).getByRole('listitem')).toHaveCount(1)
-  await expect(tried(b)).toContainText(check)
+  await expect(tried(b)).toContainText(check.name)
   expect(await ids(b)).toEqual(expect.arrayContaining(own))
   const third = await startCheck(b)
   await button(b, 'Didn’t help').click()
-  await expect(tried(a)).toContainText(third, { timeout: 10_000 })
+  await expect(tried(a)).toContainText(third.name, { timeout: 10_000 })
   expect((await ids(a)).filter((id) => own.includes(id))).toEqual([])
 
   const c = await newPhone(browser)
@@ -183,7 +192,7 @@ test('a link works once, and a phone’s own record is kept apart', async ({ a, 
   await button(c, 'Join').click()
   await expect(c.getByRole('alert')).toContainText('This link no longer works')
   await button(c, 'Not now').click()
-  await expect(button(c, 'Something’s wrong')).toBeVisible()
+  await expect(button(c, UPSET)).toBeVisible()
   await c.context().close()
 })
 
@@ -202,9 +211,9 @@ test('two searches started offline become one, and an emergency sign shows on bo
   await button(b, 'Couldn’t try').click()
   await goOffline(false)
   await expect(tried(a).getByRole('listitem')).toHaveCount(1, { timeout: 10_000 })
-  await expect(title(a)).toHaveText(doing)
+  await expect(title(a)).toHaveText(doing.title)
   await button(a, 'Didn’t help').click()
-  await expect(button(a, /^Start: /).first()).toBeVisible()
+  await expect(button(a, START).first()).toBeVisible()
   await expect(tried(b).getByRole('listitem')).toHaveCount(2, { timeout: 10_000 })
 
   // Phone A picks a sign by mistake and takes it back, while phone B, still offline, picks one for real.
@@ -227,14 +236,14 @@ test('two searches started offline become one, and an emergency sign shows on bo
     await expect(button(phone, 'They have help now')).toHaveCount(0)
   }
   await a.reload()
-  await expect(button(a, 'Something’s wrong')).toBeVisible()
-  await expect(button(b, 'Something’s wrong')).toBeVisible()
+  await expect(button(a, UPSET)).toBeVisible()
+  await expect(button(b, UPSET)).toBeVisible()
 
   // Both signs are on both screens before phone A takes its own one back. The second time, it is the same sign.
   for (const signOnB of [1, 0]) {
     await goOffline(true)
     for (const [phone, sign] of [[a, 0], [b, signOnB]] as const) {
-      await button(phone, 'Something’s wrong').click()
+      await button(phone, UPSET).click()
       await phone.locator('.signs button').nth(sign).click()
       await expect(button(phone, 'They have help now')).toBeVisible()
     }
@@ -248,11 +257,11 @@ test('two searches started offline become one, and an emergency sign shows on bo
     await expect.poll(async () => (await savedEvents(b)).at(-1)?.data.reason, { timeout: 10_000 }).toBe('mistake')
     await expect(b.getByText('picked on another phone')).toHaveCount(0)
     await button(b, 'They have help now').click()
-    await expect(button(b, 'Something’s wrong')).toBeVisible()
+    await expect(button(b, UPSET)).toBeVisible()
     // After "by mistake", phone A is asked the signs again.
     await expect(title(a)).toHaveText('Is any of this happening now?', { timeout: 10_000 })
     await a.reload()
-    await expect(button(a, 'Something’s wrong')).toBeVisible()
+    await expect(button(a, UPSET)).toBeVisible()
   }
 })
 
@@ -290,21 +299,21 @@ test('joining keeps Get help open, loses nothing unsent, and keeps facts typed i
   await test.step('joining finishes even if the first fetch hangs', async () => {
     await b.route('**/events?after=*', () => {})
     await button(b, 'Join').click()
-    await expect(button(b, 'Something’s wrong')).toBeVisible({ timeout: 9_000 })
+    await expect(button(b, 'They’re upset now')).toBeVisible({ timeout: 9_000 }) // not Welcome
     await b.unroute('**/events?after=*')
     await b.reload()
   })
 
   await test.step('pain signs are kept when the other phone starts first', async () => {
-    await button(a, 'Something’s wrong').click()
+    await button(a, UPSET).click()
     await button(a, 'None of these').click()
     await a.getByLabel('Are they showing their own signs of pain?').selectOption('yes')
     await startEpisode(b)
-    await expect.poll(async () => (await savedEvents(a)).length, { timeout: 10_000 }).toBeGreaterThan(0)
+    await expect.poll(async () => (await savedEvents(a)).some(({ type }) => type === 'episodeStarted'), { timeout: 10_000 }).toBe(true)
     await button(a, 'Show the next check').click()
-    await expect(button(a, /^Start: /).first()).toBeVisible()
+    await expect(button(a, START).first()).toBeVisible()
     expect((await savedEvents(a)).filter((event) => event.data.painSigns === true)).toHaveLength(1)
-    expect(['Ears', 'Teeth and mouth', 'Fever or feeling ill']).toContain(await startCheck(a))
+    expect(['Ears', 'Teeth and mouth', 'Fever or feeling ill']).toContain((await startCheck(a)).name)
   })
 })
 
@@ -312,7 +321,7 @@ test('an old tab from the first version can’t write to the record any more', a
   await a.goto('/manifest.webmanifest')
   await saveAsFirstVersion(a)
   await a.goto('/')
-  await expect(button(a, 'Something’s wrong')).toBeVisible()
+  await expect(button(a, UPSET)).toBeVisible()
   const stores = await a.evaluate(() => new Promise<string[]>((resolve) => {
     const opening = indexedDB.open('nextcheck')
     opening.onsuccess = () => { resolve([...opening.result.objectStoreNames]); opening.result.close() }
@@ -348,7 +357,7 @@ test('one phone alone never contacts the server, and sharing without internet sa
   expect(calls).toEqual([])
 
   await a.context().setOffline(true)
-  await button(a, 'Add another phone').click()
+  await openShare(a)
   await expect(a.getByRole('alert')).toContainText('needs the internet')
   await a.context().setOffline(false)
   await button(a, 'Try again').click()
@@ -383,10 +392,10 @@ test('what is being typed is kept when sharing starts meanwhile', async ({ a }) 
     await route.continue()
   })
   await a.goto('/')
-  await button(a, 'Add another phone').click()
+  await openShare(a)
   await button(a, 'Done').click()
-  await button(a, 'Their normal').click()
-  await button(a, 'Fill this in').click()
+  await openAbout(a)
+  await button(a, 'Change').click()
   const pain = a.getByLabel('How do they show pain?')
   const shared = a.waitForResponse('**/circles')
   await pain.pressSequentially('Holds her ear and rocks')

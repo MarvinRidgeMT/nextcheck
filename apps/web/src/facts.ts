@@ -6,6 +6,8 @@ export const UNKNOWN_ANSWERS: Answers = {
   meal: '', toilet: '', stool: '', sleep: '', temperature: '', loud: '', pain: '',
 }
 
+export const hasAnswers = (answers: Answers): boolean => Object.values(answers).some((answer) => answer !== '')
+
 /** In °C. Reads °F too, because the two ranges don't overlap. undefined = left empty, null = can't be right. */
 export function readTemperature(typed: string): number | undefined | null {
   const text = typed.trim().replace(',', '.')

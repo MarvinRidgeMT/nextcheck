@@ -1,4 +1,6 @@
 import type { GetHelp } from 'engine'
+import { useLayoutEffect } from 'react'
+import { showCheck } from './Screen'
 
 const TEXT: Record<NonNullable<GetHelp>, string> = {
   time: 'It has been 30 minutes.',
@@ -8,6 +10,10 @@ const TEXT: Record<NonNullable<GetHelp>, string> = {
 
 /** The search stays open: this points to the plan, it doesn't replace the check. */
 export function HelpBanner({ reason, onOpen }: { reason: GetHelp; onOpen: () => void }) {
+  // It can come up while a check is on the screen, and must not come up out of sight.
+  useLayoutEffect(() => {
+    if (reason !== null) showCheck()
+  }, [reason])
   if (reason === null) return null
   return (
     <section className="banner" role="status">

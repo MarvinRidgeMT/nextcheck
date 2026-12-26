@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isSharing } from '../db'
 import type { Invitation } from '../link'
 import { join, Refused } from '../sync'
-import { Screen } from './Screen'
+import { APP_NAME, Screen } from './Screen'
 
 interface Props {
   invitation: Invitation
@@ -46,7 +46,7 @@ export function Join({ invitation, hasRecord, onClose, onGetHelp }: Props) {
 
   return (
     <Screen
-      title="Join this shared record?" onGetHelp={onGetHelp}
+      title="Join this shared record?" onGetHelp={onGetHelp} band={hadRecord ? undefined : APP_NAME}
       actions={(
         <>
           <button type="button" className="main" disabled={isJoining} onClick={start}>{isJoining ? 'Joining…' : 'Join'}</button>

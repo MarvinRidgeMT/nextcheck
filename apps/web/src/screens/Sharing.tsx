@@ -1,19 +1,24 @@
+import { UserPlus } from 'lucide-react'
 import { useSharing, type Sharing as Status } from '../sync'
+import { Row } from './Row'
 
-const STATUS: Record<Exclude<Status, 'off'>, string> = {
-  on: 'Sharing is on. This phone is up to date.',
+export const SHARE = 'Share with another caregiver'
+
+const PROBLEMS: Partial<Record<Status, string>> = {
   incomplete: 'Sharing is on, but some news from another phone couldn’t be read. Ask them what they tried.',
   behind: 'Can’t reach the shared record right now. This phone and the others may not match. It keeps trying.',
   removed: 'This phone was removed from the shared record. What you do here stays on this phone.',
 }
 
-/** Says whether the other phones can be trusted to match this one, and lets another one in. */
-export function Sharing({ onInvite }: { onInvite: () => void }) {
+/** Says when the other phones can't be trusted to match this one. Never put it where it can be hidden. */
+export function SharingProblem() {
+  return <p role="status" className="quiet">{PROBLEMS[useSharing()]}</p>
+}
+
+/** Lets another phone in. A phone that was removed can't. */
+export function ShareRow({ onInvite }: { onInvite: () => void }) {
   const status = useSharing()
-  return (
-    <section>
-      <p role="status" className="quiet">{status !== 'off' && STATUS[status]}</p>
-      {status !== 'removed' && <button type="button" onClick={onInvite}>Add another phone</button>}
-    </section>
-  )
+  if (status === 'removed') return null
+  const line = status === 'on' ? 'Sharing is on. This phone is up to date.' : 'They see what’s been tried'
+  return <Row icon={UserPlus} title={SHARE} line={line} onClick={onInvite} />
 }

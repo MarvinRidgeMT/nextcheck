@@ -5,12 +5,13 @@ interface Props {
   busy: boolean
   /** The sign that was picked, or 'none'. */
   onAnswer: (flag: string) => void
-  onCancel?: () => void
+  onCancel?: (() => void) | undefined
+  onGetHelp: () => void
 }
 
-export function RedFlags({ busy, onAnswer, onCancel }: Props) {
+export function RedFlags({ busy, onAnswer, onCancel, onGetHelp }: Props) {
   return (
-    <Screen title="Is any of this happening now?">
+    <Screen title="Is any of this happening now?" isAlert onGetHelp={onGetHelp}>
       <p>Tap the first one you see.</p>
       <SignList title="Call 911 for these" action="call" busy={busy} onAnswer={onAnswer} />
       <SignList title="Emergency room, or call 911" action="go" busy={busy} onAnswer={onAnswer} />

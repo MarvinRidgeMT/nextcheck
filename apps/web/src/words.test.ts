@@ -23,11 +23,16 @@ describe('emergency signs', () => {
   })
 })
 
-it('has a name and instructions for every check', () => {
+it('has a title, a name and instructions for every check', () => {
   for (const cause of CAUSES) {
+    expect(CHECKS[cause].title, cause).toBeTruthy()
     expect(CHECKS[cause].name, cause).toBeTruthy()
     expect(CHECKS[cause].how, cause).toBeTruthy()
   }
+})
+
+it('gives every check a title of its own', () => {
+  expect(new Set(CAUSES.map((cause) => CHECKS[cause].title)).size).toBe(CAUSES.length)
 })
 
 it('never diagnoses, names a medicine or says nothing is wrong', () => {

@@ -18,11 +18,11 @@ export function Normal({ state, onEdit, onBack, onGetHelp }: Props) {
   const isEmpty = Object.keys(profile).length === 0
   return (
     <Screen
-      title={name ? `What’s normal for ${name}` : 'Their normal'} onGetHelp={onGetHelp}
+      title={aboutTitle(name)} onGetHelp={onGetHelp}
       actions={(
         <div className="answers">
-          <button type="button" className="main" onClick={onBack}>Back</button>
-          <button type="button" onClick={onEdit}>{isEmpty ? 'Fill this in' : 'Change'}</button>
+          <button type="button" onClick={onBack}>Back</button>
+          <button type="button" className={isEmpty ? 'main' : undefined} onClick={onEdit}>{isEmpty ? 'Fill this in' : 'Change'}</button>
         </div>
       )}
     >
@@ -53,6 +53,9 @@ function Part({ title, items = [], children }: { title: string; items?: string[]
 }
 
 const hasContent = (children: ReactNode): boolean => [children].flat(2).some(Boolean)
+
+/** What this page is called, here and on the buttons that open it. */
+export const aboutTitle = (name: string): string => `About ${name || 'them'}`
 
 /** What the family said, and what they stayed calm after since then. */
 export function troubleBefore({ profile, episodes }: State): string[] {

@@ -1,20 +1,28 @@
 import type { CauseId } from 'engine'
 
-// The same wording as the paper version in cases/, so the role-play compares the search and not the words.
-export const CHECKS: Record<CauseId, { name: string; how: string }> = {
-  ear: { name: 'Ears', how: 'Look at and gently touch each ear.' },
-  teeth: { name: 'Teeth and mouth', how: 'Look inside with a light. Is anything stuck or sore?' },
-  constipation: { name: 'Tummy and constipation', how: 'When was the last poop? Feel the tummy. Try the toilet.' },
-  reflux: { name: 'Food or acid coming back up', how: 'Sit them upright. Has anything come up?' },
-  injury: { name: 'Hurt somewhere', how: 'Look all over, from head to toe, with shoes and socks off.' },
-  fever: { name: 'Fever or feeling ill', how: 'Take their temperature. Do they seem ill?' },
-  urinary: { name: 'Pain when peeing', how: 'Does peeing seem to hurt?' },
-  hunger: { name: 'Hungry or thirsty', how: 'Offer food and a drink.' },
-  toilet: { name: 'Needs the toilet, or is wet', how: 'Offer the toilet. Check for wet clothes.' },
-  tired: { name: 'Tired', how: 'Offer a quiet place to rest.' },
-  wants: { name: 'Wants something', how: 'Show pictures or things.' },
-  temperature: { name: 'Too hot, too cold, or clothing', how: 'Feel their skin. Check layers, tags and seams.' },
-  noise: { name: 'Too loud or too bright', how: 'Move somewhere quiet and dim.' },
+interface Check {
+  /** What to do, for the screen that asks for it. */
+  title: string
+  /** Short, for lists: what has been tried, the page for the doctor and the family's answers. */
+  name: string
+  how: string
+}
+
+// The same titles and instructions as the paper version in cases/, so the role-play compares the search and not the words.
+export const CHECKS: Record<CauseId, Check> = {
+  ear: { title: 'Check their ears', name: 'Ears', how: 'Look at and gently touch each ear.' },
+  teeth: { title: 'Check their mouth and teeth', name: 'Teeth and mouth', how: 'Look inside with a light. Is anything stuck or sore?' },
+  constipation: { title: 'Check their tummy', name: 'Tummy and constipation', how: 'Feel the tummy. When was the last poop? Try the toilet.' },
+  reflux: { title: 'Check for food or acid coming up', name: 'Food or acid coming back up', how: 'Sit them upright. Has anything come up?' },
+  injury: { title: 'Look for an injury', name: 'Hurt somewhere', how: 'Look all over, from head to toe, with shoes and socks off.' },
+  fever: { title: 'Take their temperature', name: 'Fever or feeling ill', how: 'Do they feel hot, or seem ill?' },
+  urinary: { title: 'Check if peeing hurts', name: 'Pain when peeing', how: 'Do they seem upset when they pee?' },
+  hunger: { title: 'Offer food and a drink', name: 'Hungry or thirsty', how: 'They may be hungry or thirsty.' },
+  toilet: { title: 'Try the toilet, or a change', name: 'Needs the toilet, or is wet', how: 'Offer the toilet. Check for wet clothes.' },
+  tired: { title: 'Offer a rest', name: 'Tired', how: 'Find a quiet place to lie down.' },
+  wants: { title: 'Find out what they want', name: 'Wants something', how: 'Show pictures or things.' },
+  temperature: { title: 'Check heat, cold and clothes', name: 'Too hot, too cold, or clothing', how: 'Feel their skin. Check layers, tags and seams.' },
+  noise: { title: 'Move somewhere quiet and dim', name: 'Too loud or too bright', how: 'It may be too loud or too bright here.' },
 }
 
 export const SIGNS_SOURCE = 'https://medlineplus.gov/ency/patientinstructions/000594.htm'

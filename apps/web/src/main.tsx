@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { openStore } from './db'
 import { startSync } from './sync'
+import '@fontsource-variable/atkinson-hyperlegible-next'
 import './styles.css'
 
 const root = createRoot(document.getElementById('root')!)

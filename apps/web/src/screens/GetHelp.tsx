@@ -29,7 +29,7 @@ export function GetHelp({ profile: { plan, phones = [] }, flags, fromOthers, has
   const canGo = isEmergency && signs.length === flags.length && signs.every((sign) => sign.action === 'go')
 
   return (
-    <Screen title="Get help">
+    <Screen title="Get help" isAlert>
       {isEmergency ? (
         <section className="banner">
           <p className="lead"><strong>{canGo ? 'Go to the emergency room, or call 911.' : 'Call 911 now.'}</strong></p>
@@ -42,7 +42,7 @@ export function GetHelp({ profile: { plan, phones = [] }, flags, fromOthers, has
       <a className="call" href="tel:911">Call 911</a>
       <p className="quiet">Outside the US, call your local emergency number.</p>
       {flags.includes('poison') && (
-        <a className="call" href={`tel:${POISON_CONTROL.replaceAll('-', '')}`}>
+        <a className="call second" href={`tel:${POISON_CONTROL.replaceAll('-', '')}`}>
           Call Poison Control <span className="number">{POISON_CONTROL}</span>
         </a>
       )}
@@ -50,7 +50,7 @@ export function GetHelp({ profile: { plan, phones = [] }, flags, fromOthers, has
       <section>
         <h2>The family’s plan</h2>
         <p className="plan">{plan || 'No family plan is saved on this phone yet.'}</p>
-        {phones.map((entry) => <PhoneEntry key={entry} entry={entry} />)}
+        {phones.map((entry) => <PhoneEntry key={entry} entry={entry} isHelp />)}
       </section>
 
       {isEmergency ? (
@@ -64,15 +64,15 @@ export function GetHelp({ profile: { plan, phones = [] }, flags, fromOthers, has
       ) : (
         <>
           <button type="button" onClick={onSigns}>Check the emergency signs again</button>
-          <button type="button" className="main" onClick={onBack}>{back}</button>
+          <button type="button" onClick={onBack}>{back}</button>
         </>
       )}
     </Screen>
   )
 }
 
-/** A call button if there is a number in it. */
-export function PhoneEntry({ entry }: { entry: string }) {
+/** A call button if there is a number in it. Outlined, because 911 is the main one on Get help, and red only there. */
+export function PhoneEntry({ entry, isHelp = false }: { entry: string; isHelp?: boolean }) {
   const number = PHONE.exec(entry)?.[0].replace(/[^\d+]/g, '')
-  return number ? <a className="call" href={`tel:${number}`}>Call {entry}</a> : <p>{entry}</p>
+  return number ? <a className={isHelp ? 'call second' : 'call family'} href={`tel:${number}`}>Call {entry}</a> : <p>{entry}</p>
 }

@@ -1,6 +1,6 @@
 import type { Facts as KnownFacts } from 'engine'
 import { useState, type FormEvent } from 'react'
-import { factsFrom, UNKNOWN_ANSWERS, type Answers } from '../facts'
+import { factsFrom, type Answers } from '../facts'
 import { HOURS_SLEPT, Pick, upTo, YES_NO, hours, type Choice } from './Pick'
 import { Screen } from './Screen'
 
@@ -14,15 +14,18 @@ const DAYS_AGO: Choice[] = [
 interface Props {
   /** This person's own pain signs, once someone has filled them in. */
   painSigns: string[]
+  /** Kept by the caller, so they are still here after Get help. */
+  answers: Answers
+  onChange: (field: keyof Answers, value: string) => void
   busy: boolean
   onDone: (facts: KnownFacts, painSigns: boolean) => void
+  onGetHelp: () => void
 }
 
 /** What the caregiver knows, asked once. Everything can be skipped: "Don't know" changes nothing. */
-export function Facts({ painSigns, busy, onDone }: Props) {
-  const [answers, setAnswers] = useState(UNKNOWN_ANSWERS)
+export function Facts({ painSigns, answers, onChange, busy, onDone, onGetHelp }: Props) {
   const [badTemperature, setBadTemperature] = useState(false)
-  const set = (field: keyof Answers) => (value: string) => setAnswers((before) => ({ ...before, [field]: value }))
+  const set = (field: keyof Answers) => (value: string) => onChange(field, value)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -33,7 +36,7 @@ export function Facts({ painSigns, busy, onDone }: Props) {
   }
 
   return (
-    <Screen title="What do you know?">
+    <Screen title="What do you know?" onGetHelp={onGetHelp}>
       <p>Skip anything you’re not sure of.</p>
       <form onSubmit={submit} noValidate>
         <Pick label="Are they showing their own signs of pain?" choices={YES_NO} value={answers.pain} onPick={set('pain')} />

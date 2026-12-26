@@ -6,7 +6,7 @@ import {
 import { linkFor, type Invitation } from './link'
 
 // Sends this phone's events and fetches everyone else's. The server only ever gets scrambled events.
-// Nothing here runs until someone taps "Add another phone" or "Join".
+// Nothing here runs until someone taps "Share with another caregiver" or "Join".
 
 const CHECK_EVERY = 5_000
 /** Without this, one request that never ends would stop syncing for good. */
